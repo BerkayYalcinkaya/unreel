@@ -68,6 +68,9 @@ class AppConstants {
   /// Reel models in the picker, mirrored from functions/src/pricing.ts
   /// (server is the source of truth). fal rates read 2026-11-28, margin 0.
   /// `tier` groups the picker; Auto has none and always comes first.
+  /// $4.99 per 1,000 coins after the 16% store cut (server: COIN_NET_VALUE_USD).
+  static const double coinNetValueUsd = 4.99 / 1000 * 0.84;
+
   static const List<ReelModel> reelModels = [
     ReelModel(
       id: 'auto',
@@ -75,6 +78,8 @@ class AppConstants {
       tagline: 'We pick the right model for this reel',
       coins: 96,
       hasAudio: false,
+      usdPerSecond: 0.08,
+      durations: [5, 10],
       tier: null,
     ),
     ReelModel(
@@ -83,6 +88,8 @@ class AppConstants {
       tagline: 'Quick drafts with sound, 720p',
       coins: 36,
       hasAudio: true,
+      usdPerSecond: 0.03,
+      durations: [5, 10],
       tier: 'Budget',
     ),
     ReelModel(
@@ -91,6 +98,8 @@ class AppConstants {
       tagline: 'Fastest, 768p',
       coins: 48,
       hasAudio: false,
+      usdPerSecond: 0.04,
+      durations: [5, 10],
       tier: 'Budget',
     ),
     ReelModel(
@@ -99,6 +108,8 @@ class AppConstants {
       tagline: 'Stylish motion with sound, 720p',
       coins: 72,
       hasAudio: true,
+      usdPerSecond: 0.06,
+      durations: [5, 10],
       tier: 'Budget',
     ),
     ReelModel(
@@ -107,6 +118,8 @@ class AppConstants {
       tagline: 'Fast, cinematic, 768p',
       coins: 96,
       hasAudio: false,
+      usdPerSecond: 0.08,
+      durations: [5, 10],
       tier: 'Standard',
     ),
     ReelModel(
@@ -115,6 +128,8 @@ class AppConstants {
       tagline: 'Sound built in, 720p',
       coins: 98,
       hasAudio: true,
+      usdPerSecond: 0.0819,
+      durations: [5, 10],
       tier: 'Standard',
     ),
     ReelModel(
@@ -123,6 +138,8 @@ class AppConstants {
       tagline: 'Rich scenes with sound, 720p',
       coins: 120,
       hasAudio: true,
+      usdPerSecond: 0.1,
+      durations: [5, 10],
       tier: 'Standard',
     ),
     ReelModel(
@@ -131,6 +148,8 @@ class AppConstants {
       tagline: 'Lifelike motion with sound',
       coins: 151,
       hasAudio: true,
+      usdPerSecond: 0.126,
+      durations: [5, 10],
       tier: 'Standard',
     ),
     ReelModel(
@@ -139,6 +158,8 @@ class AppConstants {
       tagline: 'Sharper detail with sound, 720p',
       coins: 168,
       hasAudio: true,
+      usdPerSecond: 0.14,
+      durations: [5, 10],
       tier: 'Premium',
     ),
     ReelModel(
@@ -147,6 +168,8 @@ class AppConstants {
       tagline: 'Kling\'s best motion, with sound',
       coins: 201,
       hasAudio: true,
+      usdPerSecond: 0.168,
+      durations: [5, 10],
       tier: 'Premium',
     ),
     ReelModel(
@@ -155,6 +178,8 @@ class AppConstants {
       tagline: 'Cinematic 720p with sound',
       coins: 203,
       hasAudio: true,
+      usdPerSecond: 0.17,
+      durations: [5, 10],
       tier: 'Premium',
     ),
     ReelModel(
@@ -163,6 +188,8 @@ class AppConstants {
       tagline: '6 second reel with sound',
       coins: 215,
       hasAudio: true,
+      usdPerSecond: 0.15,
+      durations: [4, 6, 8],
       tier: 'Premium',
     ),
     ReelModel(
@@ -171,6 +198,8 @@ class AppConstants {
       tagline: 'Top quality, 6 seconds with sound',
       coins: 573,
       hasAudio: true,
+      usdPerSecond: 0.4,
+      durations: [4, 6, 8],
       tier: 'Premium',
     ),
   ];
@@ -417,6 +446,22 @@ class ReelModel {
   /// Picker section ('Budget', 'Standard', 'Premium'); null for Auto.
   final String? tier;
 
+  /// fal's official rate (USD per second), mirrored from functions/src/pricing.ts.
+  final double usdPerSecond;
+
+  /// Lengths the user can pick in the approval sheet; the first is the
+  /// default for most models (Veo defaults to 6 s).
+  final List<int> durations;
+
+  /// Default length (`coins` is the price for it).
+  int get defaultSeconds => durations.contains(6) ? 6 : durations.first;
+
+  /// Coins for [seconds]; same formula as the server's coinsFor().
+  int coinsFor(int seconds) {
+    final raw = usdPerSecond * seconds / AppConstants.coinNetValueUsd;
+    return double.parse(raw.toStringAsFixed(6)).ceil();
+  }
+
   const ReelModel({
     required this.id,
     required this.name,
@@ -424,5 +469,7 @@ class ReelModel {
     required this.coins,
     required this.hasAudio,
     this.tier,
+    required this.usdPerSecond,
+    required this.durations,
   });
 }

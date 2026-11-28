@@ -47,10 +47,10 @@ function product(
 export const REEL = product('minimax/h3-max/text-to-video', 0.08, true);
 export const SPELL = product('minimax/h3-max/image-to-video', 0.08, true);
 
-export function reelInput(prompt: string): FalInput {
+export function reelInput(prompt: string, seconds: number = CLIP_SECONDS): FalInput {
   return {
     prompt,
-    duration: CLIP_SECONDS,
+    duration: seconds,
     resolution: '768P',
     aspect_ratio: '9:16',
     prompt_expansion_mode: 'balanced',
@@ -60,10 +60,10 @@ export function reelInput(prompt: string): FalInput {
 /** FLUX 3 Max reel: 720p with audio, high reasoning. No expanded_prompt in the output. */
 export const REEL_FLUX = product('blackforestlabs/flux-3-max/text-to-video', 0.17, false);
 
-export function reelFluxInput(prompt: string): FalInput {
+export function reelFluxInput(prompt: string, seconds: number = CLIP_SECONDS): FalInput {
   return {
     prompt,
-    duration: String(CLIP_SECONDS),
+    duration: String(seconds),
     resolution: '720p',
     aspect_ratio: '9:16',
     generate_audio: true,
@@ -93,45 +93,62 @@ export type ReelModelChoice = 'auto' | ReelModelId;
 
 export interface ReelModel extends FalProduct {
   id: ReelModelId;
-  input: (prompt: string) => FalInput;
+  /** Lengths the user can pick (seconds); `seconds` is the default. */
+  durations: readonly number[];
+  input: (prompt: string, seconds?: number) => FalInput;
 }
 
 const VEO_SECONDS = 6; // Veo 3.1 takes 4s, 6s or 8s only.
+const STANDARD_DURATIONS = [5, 10] as const;
+const VEO_DURATIONS = [4, 6, 8] as const;
 
 function model(
   id: ReelModelId,
   p: FalProduct,
-  input: (prompt: string) => FalInput,
+  input: (prompt: string, seconds?: number) => FalInput,
+  durations: readonly number[] = STANDARD_DURATIONS,
 ): ReelModel {
-  return { ...p, id, input };
+  return { ...p, id, input, durations };
 }
 
-const grokInput = (prompt: string): FalInput => ({
+/** Coins for one reel of `seconds` with this model (same formula as `coins`). */
+export function reelCoins(m: ReelModel, seconds: number): number {
+  return coinsFor(m.usdPerSecond, seconds);
+}
+
+/** generateReel `seconds`: missing → the model default; not allowed → null. */
+export function parseReelSeconds(m: ReelModel, value: unknown): number | null {
+  if (value === undefined || value === null || value === '') return m.seconds;
+  const n = Number(value);
+  return m.durations.includes(n) ? n : null;
+}
+
+const grokInput = (prompt: string, seconds: number = CLIP_SECONDS): FalInput => ({
   prompt,
-  duration: CLIP_SECONDS,
+  duration: seconds,
   aspect_ratio: '9:16',
   resolution: '720p',
   generate_audio: true,
 });
 
-const h3Input = (prompt: string): FalInput => ({
+const h3Input = (prompt: string, seconds: number = CLIP_SECONDS): FalInput => ({
   prompt,
-  duration: CLIP_SECONDS,
+  duration: seconds,
   resolution: '768P',
   aspect_ratio: '9:16',
   prompt_expansion_mode: 'balanced',
 });
 
-const klingInput = (prompt: string): FalInput => ({
+const klingInput = (prompt: string, seconds: number = CLIP_SECONDS): FalInput => ({
   prompt,
-  duration: String(CLIP_SECONDS),
+  duration: String(seconds),
   aspect_ratio: '9:16',
   generate_audio: true,
 });
 
-const veoInput = (prompt: string): FalInput => ({
+const veoInput = (prompt: string, seconds: number = VEO_SECONDS): FalInput => ({
   prompt,
-  duration: `${VEO_SECONDS}s`,
+  duration: `${seconds}s`,
   aspect_ratio: '9:16',
   resolution: '720p',
   generate_audio: true,
@@ -151,9 +168,9 @@ export const REEL_MODELS: Record<ReelModelId, ReelModel> = {
   'pixverse-v6': model(
     'pixverse-v6',
     product('fal-ai/pixverse/v6/text-to-video', 0.06, false),
-    (prompt) => ({
+    (prompt, seconds = CLIP_SECONDS) => ({
       prompt,
-      duration: CLIP_SECONDS,
+      duration: seconds,
       aspect_ratio: '9:16',
       resolution: '720p',
       generate_audio_switch: true,
@@ -164,9 +181,9 @@ export const REEL_MODELS: Record<ReelModelId, ReelModel> = {
     'gemini-omni-flash',
     // Audio is always on. A tiny input-token charge ($1.50 / 1M) is ignored.
     product('google/gemini-omni-flash/v1.2/text-to-video', 0.0819, false),
-    (prompt) => ({
+    (prompt, seconds = CLIP_SECONDS) => ({
       prompt,
-      duration: CLIP_SECONDS,
+      duration: seconds,
       aspect_ratio: '9:16',
       resolution: '720p',
     }),
@@ -175,9 +192,9 @@ export const REEL_MODELS: Record<ReelModelId, ReelModel> = {
     'wan-3',
     // Returns the rewritten prompt as `actual_prompt`.
     product('alibaba/wan-3.0/text-to-video', 0.1, true),
-    (prompt) => ({
+    (prompt, seconds = CLIP_SECONDS) => ({
       prompt,
-      duration: CLIP_SECONDS,
+      duration: seconds,
       aspect_ratio: '9:16',
       resolution: '720p',
       audio: true,
@@ -204,11 +221,13 @@ export const REEL_MODELS: Record<ReelModelId, ReelModel> = {
     'veo-3.1-fast',
     product('fal-ai/veo3.1/fast', 0.15, false, VEO_SECONDS),
     veoInput,
+    VEO_DURATIONS,
   ),
   'veo-3.1': model(
     'veo-3.1',
     product('fal-ai/veo3.1', 0.4, false, VEO_SECONDS),
     veoInput,
+    VEO_DURATIONS,
   ),
 };
 

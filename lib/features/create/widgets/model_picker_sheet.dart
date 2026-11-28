@@ -4,32 +4,55 @@ import 'package:unreel/core/theme/phosphor_icons.dart';
 import '../../../core/config/app_constants.dart';
 import '../../../core/widgets/kit.dart';
 
-/// What the user chose in the Auto suggestion pop-up.
-enum AutoSuggestionChoice { accept, pickAnother }
+/// Result of the approval sheet: Unreel with [model] for [seconds], or the
+/// user wants to pick a different model ([pickAnother]).
+class ReelApproval {
+  final ReelModel model;
+  final int seconds;
+  final bool pickAnother;
 
-/// The Auto suggestion pop-up: the model the fal LLM picked, its price and
-/// why. Resolves to accept / pickAnother, or null when dismissed.
-Future<AutoSuggestionChoice?> showAutoSuggestion(
+  const ReelApproval.accept(this.model, this.seconds) : pickAnother = false;
+  const ReelApproval.pickAnother(this.model)
+    : seconds = 0,
+      pickAnother = true;
+
+  int get coins => model.coinsFor(seconds);
+}
+
+/// Approval before any coins move: the model ([reason] set when Auto picked
+/// it), a length choice and the price for that length. Null when dismissed.
+Future<ReelApproval?> showReelApproval(
   BuildContext context, {
   required ReelModel model,
-  required String reason,
+  String? reason,
 }) {
-  return showUnreelSheet<AutoSuggestionChoice>(
+  return showUnreelSheet<ReelApproval>(
     context: context,
-    builder: (_) => _AutoSuggestionSheet(model: model, reason: reason),
+    builder: (_) => _ApprovalSheet(model: model, reason: reason),
   );
 }
 
-class _AutoSuggestionSheet extends StatelessWidget {
-  const _AutoSuggestionSheet({required this.model, required this.reason});
+class _ApprovalSheet extends StatefulWidget {
+  const _ApprovalSheet({required this.model, this.reason});
 
   final ReelModel model;
-  final String reason;
+  final String? reason;
+
+  @override
+  State<_ApprovalSheet> createState() => _ApprovalSheetState();
+}
+
+class _ApprovalSheetState extends State<_ApprovalSheet> {
+  late int _seconds = widget.model.defaultSeconds;
 
   @override
   Widget build(BuildContext context) {
+    final model = widget.model;
+    final coins = model.coinsFor(_seconds);
+    final auto = widget.reason != null;
+
     return UnreelSheet(
-      title: 'Auto picked',
+      title: auto ? 'Auto picked' : 'Ready to Unreel',
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -61,17 +84,6 @@ class _AutoSuggestionSheet extends StatelessWidget {
                         color: AppColors.apricot,
                       ),
                     ],
-                    const Spacer(),
-                    const Icon(
-                      PhosphorIconsFill.coins,
-                      size: 20,
-                      color: AppColors.apricot,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      UnreelFormat.number(model.coins),
-                      style: AppText.headline,
-                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -79,24 +91,50 @@ class _AutoSuggestionSheet extends StatelessWidget {
                   model.tagline,
                   style: AppText.body.copyWith(color: AppColors.text2),
                 ),
-                const SizedBox(height: AppSpace.s3),
-                Text(reason, style: AppText.bodyLg),
+                if (auto) ...[
+                  const SizedBox(height: AppSpace.s3),
+                  Text(widget.reason!, style: AppText.bodyLg),
+                ],
               ],
             ),
           ),
           const SizedBox(height: AppSpace.s5),
+          Text(
+            'Length',
+            style: AppText.label.copyWith(color: AppColors.text2),
+          ),
+          const SizedBox(height: AppSpace.s2),
+          Row(
+            children: [
+              for (final s in model.durations) ...[
+                if (s != model.durations.first)
+                  const SizedBox(width: AppSpace.s2),
+                Expanded(
+                  child: _LengthOption(
+                    seconds: s,
+                    coins: model.coinsFor(s),
+                    selected: s == _seconds,
+                    onTap: () => setState(() => _seconds = s),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpace.s5),
           UnreelButton.primary(
-            label: 'Unreel with ${model.name}',
-            cost: model.coins,
-            onPressed: () =>
-                Navigator.of(context).pop(AutoSuggestionChoice.accept),
+            label: 'Unreel it',
+            labelSize: 19,
+            cost: coins,
+            onPressed: () => Navigator.of(
+              context,
+            ).pop(ReelApproval.accept(model, _seconds)),
           ),
           const SizedBox(height: AppSpace.s2),
           UnreelButton.secondary(
-            label: 'Choose another',
+            label: auto ? 'Choose another' : 'Change model',
             inSheet: true,
             onPressed: () =>
-                Navigator.of(context).pop(AutoSuggestionChoice.pickAnother),
+                Navigator.of(context).pop(ReelApproval.pickAnother(model)),
           ),
           const SizedBox(height: AppSpace.s3),
           Text(
@@ -105,6 +143,73 @@ class _AutoSuggestionSheet extends StatelessWidget {
             style: AppText.caption.copyWith(color: AppColors.text3),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One length choice: "5 s" over its coin price. Selected = apricot ring.
+class _LengthOption extends StatelessWidget {
+  const _LengthOption({
+    required this.seconds,
+    required this.coins,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int seconds;
+  final int coins;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$seconds seconds, ${UnreelFormat.coins(coins)}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppDuration.micro,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.apricotTint : AppColors.surface3,
+            borderRadius: BorderRadius.circular(AppRadius.field),
+            border: Border.all(
+              color: selected ? AppColors.apricot : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Column(
+            children: [
+              Text(
+                '$seconds s',
+                style: AppText.headline.copyWith(
+                  color: selected ? AppColors.apricot : AppColors.moon,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    PhosphorIconsFill.coins,
+                    size: 14,
+                    color: AppColors.apricot,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    UnreelFormat.number(coins),
+                    style: AppText.caption.copyWith(color: AppColors.text2),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

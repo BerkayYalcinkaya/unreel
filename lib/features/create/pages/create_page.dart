@@ -233,14 +233,16 @@ class _CreatePageState extends ConsumerState<CreatePage> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.edge),
       child: busy || _isCreateLocked
+          // No price here: Auto can't know it yet, and every reel is
+          // approved (model, length, price) in a sheet before coins move.
           ? UnreelButton.wait(
               label: 'Unreel it',
-              cost: _selectedModel.coins,
+              labelSize: 19,
               onPressed: _explainWait,
             )
           : UnreelButton.primary(
-              label: _suggesting ? 'Finding the best model' : 'Unreel it',
-              cost: _suggesting ? null : _selectedModel.coins,
+              label: 'Unreel it',
+              labelSize: 19,
               loading: _suggesting,
               onPressed: _suggesting ? null : _onCreate,
             ),
@@ -452,34 +454,53 @@ class _CreatePageState extends ConsumerState<CreatePage> {
     if (picked != null && mounted) setState(() => _selectedModel = picked);
   }
 
-  /// Fetches the Auto suggestion and shows it. Returns the model to use, or
-  /// null if the user closed the pop-up. If the suggestion can't be fetched,
-  /// the picker opens so the user is never stuck.
-  Future<ReelModel?> _resolveAuto(String prompt) async {
-    setState(() => _suggesting = true);
-    AutoSuggestion? suggestion;
-    try {
-      suggestion = await _videoService.recommendModel(prompt);
-    } catch (_) {
-      suggestion = null;
-    } finally {
-      if (mounted) setState(() => _suggesting = false);
+  /// Approval before coins move. Auto: fetch the fal LLM suggestion first.
+  /// The sheet lets the user pick a length (price follows) or change the
+  /// model. Returns null if the user backs out.
+  Future<ReelApproval?> _approve(String prompt) async {
+    var model = _selectedModel;
+    String? reason;
+
+    if (model.id == 'auto') {
+      setState(() => _suggesting = true);
+      AutoSuggestion? suggestion;
+      try {
+        suggestion = await _videoService.recommendModel(prompt);
+      } catch (_) {
+        suggestion = null;
+      } finally {
+        if (mounted) setState(() => _suggesting = false);
+      }
+      if (!mounted) return null;
+      if (suggestion == null) {
+        final picked = await showModelPicker(
+          context,
+          selected: AppConstants.reelModelById('h3-max'),
+        );
+        if (picked == null || picked.id == 'auto' || !mounted) return null;
+        model = picked;
+      } else {
+        model = suggestion.model;
+        reason = suggestion.reason;
+      }
     }
-    if (!mounted) return null;
-    if (suggestion == null) {
-      return showModelPicker(context, selected: AppConstants.reelModelById('h3-max'));
+
+    while (mounted) {
+      final approval = await showReelApproval(
+        context,
+        model: model,
+        reason: reason,
+      );
+      if (approval == null || !mounted) return null;
+      if (!approval.pickAnother) return approval;
+      final other = await showModelPicker(context, selected: model);
+      if (other == null || !mounted) return null;
+      if (other.id != 'auto') {
+        model = other;
+        reason = null;
+      }
     }
-    final choice = await showAutoSuggestion(
-      context,
-      model: suggestion.model,
-      reason: suggestion.reason,
-    );
-    if (!mounted || choice == null) return null;
-    if (choice == AutoSuggestionChoice.accept) return suggestion.model;
-    final other = await showModelPicker(context, selected: suggestion.model);
-    if (other == null || other.id != 'auto') return other;
-    // Picking Auto again from the list means "use the suggestion".
-    return suggestion.model;
+    return null;
   }
 
   Future<void> _onCreate() async {
@@ -517,19 +538,16 @@ class _CreatePageState extends ConsumerState<CreatePage> {
       finalPrompt = '$prompt, ${_selectedStyle.promptModifier}';
     }
 
-    // Auto: a fal LLM suggests a model; the user accepts it or picks another.
-    var model = _selectedModel;
-    if (model.id == 'auto') {
-      final picked = await _resolveAuto(finalPrompt);
-      if (picked == null || !mounted) return;
-      model = picked;
-    }
+    // Approve model, length and price (Auto asks the fal LLM first).
+    final approval = await _approve(finalPrompt);
+    if (approval == null || !mounted) return;
+    final model = approval.model;
 
     // Coin check. Short on coins: Unreel+ members get the coin shop, everyone
     // else the Unreel+ paywall.
     final coins = await ref.read(coinBalanceProvider.future);
     if (!mounted) return;
-    final requiredCoins = model.coins;
+    final requiredCoins = approval.coins;
     if (coins < requiredCoins) {
       await handleShortOnCoins(
         context,
@@ -546,6 +564,7 @@ class _CreatePageState extends ConsumerState<CreatePage> {
       final outcome = await _generationManager.submitAndTrack(
         () => _videoService.generateVideo(
           modelId: model.id,
+          seconds: approval.seconds,
           prompt: finalPrompt,
           visibility: _selectedVisibility,
         ),

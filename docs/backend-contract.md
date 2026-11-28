@@ -59,7 +59,8 @@ When the user taps **Unreel it** with model **Auto**, the app calls `recommendRe
 
 - Server: `functions/src/recommend.ts`. A synchronous call to `https://fal.run/fal-ai/any-llm` (model `google/gemini-2.5-flash`, temperature 0.2, max 120 tokens, 8 s timeout; $0.001 per request). The system prompt lists every reel model with its price and strengths and asks for `{"model","reason"}` JSON: cheapest model that does the prompt well, sound only when speech/music matters, premium only for realistic people/dialogue, never `veo-3.1` unless asked.
 - The answer is accepted only if `model` is a known reel id. Otherwise, on error or timeout, keyword rules pick (`source: "rules"`): speech/music words → `gemini-omni-flash`, anime/cartoon words → `pixverse-v6`, else `h3-max`. The emulator always uses the rules (fal is never called there).
-- `generateReel` still accepts `model: auto` (→ H3 Max) for older clients; the app now sends the chosen id.
+- `generateReel` still accepts `model: auto` (→ H3 Max) for older clients; the app now sends the chosen id and length.
+- The Unreel it button shows no price. Every reel goes through an approval sheet (model, length 5/10 s or Veo 4/6/8 s, price for that length) before coins move; "Choose another" opens the model list.
 
 ## Firestore
 
@@ -125,7 +126,7 @@ Functions store files with a `firebaseStorageDownloadTokens` metadata token and 
 
 | Name | Input | Output | Notes |
 |---|---|---|---|
-| `generateReel` | `{ prompt, style?, model? }` (`model`: `auto` or a reel model id from "Reel models", default `auto`; unknown → `invalid-argument`) | `{ postId }` | One generating post per user at a time (`failed-precondition` "One reel at a time."). Debits the model's price. `auto` routes to H3 Max (96) for now. Post `modelId` = the fal endpoint used. |
+| `generateReel` | `{ prompt, style?, model?, seconds? }` (`model`: `auto` or a reel model id from "Reel models", default `auto`; unknown → `invalid-argument`) | `{ postId }` | One generating post per user at a time (`failed-precondition` "One reel at a time."). Debits the model's fal rate × `seconds` in coins. `seconds` must be one of the model's lengths (5 or 10; Veo 4, 6 or 8; default 5, Veo 6), else `invalid-argument`. `auto` routes to H3 Max (96) for now. Post `modelId` = the fal endpoint used. |
 | `recommendReelModel` | `{ prompt, style? }` | `{ model, coins, reason, source }` | The "Auto" suggestion. Free for the user. See "Auto suggestion". |
 | `castSpell` | `{ categoryId, cardId, imageBase64 }` (JPEG data URI or raw base64, ≤ 8 MB) | `{ postId }` | Server stores the photo at `uploads/{uid}/…` and passes its download URL as `image_url`. Prompt = card prompt. Debits 96. |
 | `startLive` | `{ modelId, coins, prompt }` | `{ liveId }` | `totalSlots = floor(coins / coinsPerClip)` (≥ 1), charges `totalSlots × coinsPerClip`. One running live per host. Notifies followers (`liveStarted`). |

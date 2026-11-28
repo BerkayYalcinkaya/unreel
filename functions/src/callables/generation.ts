@@ -3,7 +3,7 @@ import { logger } from 'firebase-functions';
 import { db, saveWithToken } from '../admin';
 import { FAL_API_KEY, FAL_WEBHOOK_SECRET, LIMITS, REGION } from '../config';
 import { createGeneratingPost, failPost, postsCol, submitPostJob } from '../posts';
-import { parseReelModel, REEL_MODELS, routeReelModel, SPELL, spellInput, styleModifier } from '../pricing';
+import { parseReelModel, parseReelSeconds, REEL_MODELS, reelCoins, routeReelModel, SPELL, spellInput, styleModifier } from '../pricing';
 import { recommendReelModel as suggestReelModel } from '../recommend';
 import { dataOf, docId, errorMessage, hashtagsOf, requireUid, text } from '../util';
 
@@ -33,8 +33,10 @@ export const recommendReelModel = onCall(
 );
 
 /**
- * generateReel { prompt, style?, model? } → { postId }. Text to video.
+ * generateReel { prompt, style?, model?, seconds? } → { postId }. Text to video.
  * model: auto (→ H3 Max) or any id in REEL_MODELS (see pricing.ts).
+ * seconds: one of the model's `durations` (default: its default length);
+ * the charge is the fal rate × seconds in coins.
  * Post modelId = the fal endpoint used.
  */
 export const generateReel = onCall(callableOpts, async (request) => {
@@ -46,6 +48,11 @@ export const generateReel = onCall(callableOpts, async (request) => {
   const modifier = styleModifier(data.style);
   const prompt = modifier ? `${userPrompt}, ${modifier}` : userPrompt;
   const model = REEL_MODELS[routeReelModel(choice, prompt)];
+  const seconds = parseReelSeconds(model, data.seconds);
+  if (seconds === null) {
+    throw new HttpsError('invalid-argument', `seconds must be one of ${model.durations.join(', ')} for this model.`);
+  }
+  const coins = reelCoins(model, seconds);
 
   const postRef = postsCol().doc();
   await createGeneratingPost(
@@ -58,10 +65,10 @@ export const generateReel = onCall(callableOpts, async (request) => {
       hashtags: hashtagsOf(userPrompt),
       style: modifier ? String(data.style).trim() : null,
     },
-    model.coins,
+    coins,
     'reel',
   );
-  await submitPostJob(postRef, model.endpoint, model.input(prompt));
+  await submitPostJob(postRef, model.endpoint, model.input(prompt, seconds));
   return { postId: postRef.id };
 });
 

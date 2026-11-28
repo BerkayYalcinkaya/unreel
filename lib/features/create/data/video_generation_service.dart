@@ -14,6 +14,7 @@ class VideoGenerationService {
     required String prompt,
     String visibility = 'public',
     String? style,
+    int? seconds,
   }) async {
     final model = AppConstants.reelModels.any((m) => m.id == modelId)
         ? modelId
@@ -21,6 +22,7 @@ class VideoGenerationService {
     final data = await Backend.call('generateReel', {
       'prompt': prompt,
       'model': model,
+      if (seconds != null) 'seconds': seconds,
       if (style != null && style.isNotEmpty) 'style': style,
     });
     return _postId(data);

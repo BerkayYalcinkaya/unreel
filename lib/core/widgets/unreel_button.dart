@@ -30,6 +30,7 @@ class UnreelButton extends StatelessWidget {
     this.loading = false,
     this.inSheet = false,
     this.expand = true,
+    this.labelSize,
   });
 
   const UnreelButton.primary({
@@ -42,6 +43,7 @@ class UnreelButton extends StatelessWidget {
     this.loading = false,
     this.inSheet = false,
     this.expand = true,
+    this.labelSize,
   }) : variant = UnreelButtonVariant.primary;
 
   const UnreelButton.secondary({
@@ -54,6 +56,7 @@ class UnreelButton extends StatelessWidget {
     this.loading = false,
     this.inSheet = false,
     this.expand = true,
+    this.labelSize,
   }) : variant = UnreelButtonVariant.secondary;
 
   const UnreelButton.danger({
@@ -65,6 +68,7 @@ class UnreelButton extends StatelessWidget {
     this.loading = false,
     this.inSheet = false,
     this.expand = true,
+    this.labelSize,
   }) : variant = UnreelButtonVariant.danger,
        cost = null;
 
@@ -76,6 +80,7 @@ class UnreelButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.expand = true,
+    this.labelSize,
   }) : variant = UnreelButtonVariant.opal,
        cost = null,
        inSheet = false;
@@ -89,6 +94,7 @@ class UnreelButton extends StatelessWidget {
     this.cost,
     this.inSheet = false,
     this.expand = true,
+    this.labelSize,
   }) : variant = UnreelButtonVariant.wait,
        loading = false;
 
@@ -101,6 +107,9 @@ class UnreelButton extends StatelessWidget {
   final bool loading;
   final bool inSheet;
   final bool expand;
+
+  /// Overrides the label size (e.g. the large "Unreel it" CTA).
+  final double? labelSize;
 
   double get _height => switch (size) {
     UnreelButtonSize.block => AppSize.button,
@@ -150,7 +159,7 @@ class UnreelButton extends StatelessWidget {
     final textStyle = (size == UnreelButtonSize.block
             ? AppText.buttonLabel
             : AppText.label)
-        .copyWith(color: fg);
+        .copyWith(color: fg, fontSize: labelSize);
 
     // LayoutBuilder: flex the label and fill the width only when the width
     // is bounded, so the button also works as a plain child of a Row.

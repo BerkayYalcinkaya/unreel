@@ -18,6 +18,7 @@ import { SCENE_TAGS, SCENES } from '../scripts/seed-data';
 import { CONTINUE_SUFFIX, capScenePrompt, falPromptFor, shownPromptFor, slotId } from '../src/live/prompts';
 import { outcomeFromOutput, parseWebhookBody } from '../src/fal';
 import { parseRecommendation, rulePick, systemPrompt } from '../src/recommend';
+import { parseReelSeconds, reelCoins } from '../src/pricing';
 import { decodeImage } from '../src/callables/generation';
 
 describe('prices (contract table)', () => {
@@ -237,5 +238,27 @@ describe('auto suggestion', () => {
     const sp = systemPrompt();
     for (const [id, m] of Object.entries(REEL_MODELS)) assert.ok(sp.includes(`${id} (${m.coins} coins)`), id);
     assert.ok(!/seedance/i.test(sp));
+  });
+});
+
+describe('reel durations', () => {
+  it('default length and price are unchanged', () => {
+    for (const m of Object.values(REEL_MODELS)) {
+      assert.equal(parseReelSeconds(m, undefined), m.seconds, m.id);
+      assert.equal(reelCoins(m, m.seconds), m.coins, m.id);
+    }
+  });
+  it('10 s costs the rate x 10; Veo offers 4/6/8 s', () => {
+    assert.equal(reelCoins(REEL_MODELS['h3-max'], 10), 191);
+    assert.equal(reelCoins(REEL_MODELS['kling-3-pro'], 10), 401);
+    assert.deepEqual([...REEL_MODELS['veo-3.1'].durations], [4, 6, 8]);
+    assert.equal(REEL_MODELS['veo-3.1'].input('x', 8).duration, '8s');
+    assert.equal(REEL_MODELS['h3-max'].input('x', 10).duration, 10);
+    assert.equal(REEL_MODELS['kling-3-standard'].input('x', 10).duration, '10');
+  });
+  it('rejects lengths a model does not offer', () => {
+    assert.equal(parseReelSeconds(REEL_MODELS['h3-max'], 7), null);
+    assert.equal(parseReelSeconds(REEL_MODELS['veo-3.1'], 5), null);
+    assert.equal(parseReelSeconds(REEL_MODELS['h3-max'], '10'), 10);
   });
 });
