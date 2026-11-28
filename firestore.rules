@@ -65,6 +65,7 @@ service cloud.firestore {
           && optionalString(d, 'bio', 500)
           && optionalString(d, 'photoURL', 2048)
           && (!('profileSetupComplete' in d) || d.profileSetupComplete is bool)
+          && (!('notificationsFrom' in d) || d.notificationsFrom in ['always', 'following', 'never'])
           && (!('blockedUsers' in d) || (d.blockedUsers is list && d.blockedUsers.size() <= 1000));
       }
 

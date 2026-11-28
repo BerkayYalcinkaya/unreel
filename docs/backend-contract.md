@@ -57,7 +57,7 @@ Not verified against real fal (owner tests): request schemas of the new models a
 Timestamps are Firestore `Timestamp`s. Ids in `{}`.
 
 ### `users/{uid}` (profile, public to signed-in users)
-`username` (string, unique, 3–20 chars `[a-z0-9._]`), `usernameLower`, `displayName`, `photoURL`, `bio`, `createdAt`, `lastLoginAt`, `profileSetupComplete` (bool), `followersCount` (int, functions only), `followingCount` (int, functions only), `blockedUsers` (string[]), `signUpProvider`, `isSeed` (bool, demo content only).
+`username` (string, unique, 3–20 chars `[a-z0-9._]`), `usernameLower`, `displayName`, `photoURL`, `bio`, `createdAt`, `lastLoginAt`, `profileSetupComplete` (bool), `followersCount` (int, functions only), `followingCount` (int, functions only), `blockedUsers` (string[]), `notificationsFrom` (`always` default \| `following` \| `never`; owner-writable, rules allow only these values; like/comment/follow/liveStarted notifications respect it), `signUpProvider`, `isSeed` (bool, demo content only).
 
 - Owner creates/updates own doc. Owner may not write `followersCount`, `followingCount`, `isSeed`.
 - Username uniqueness: `usernames/{usernameLower}` → `{ uid }`. Owner creates/deletes the doc for their own uid in the same batch as the profile write; rules check `usernames/{name}` does not exist on create.

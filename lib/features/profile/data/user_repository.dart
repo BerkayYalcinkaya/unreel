@@ -104,6 +104,18 @@ class UserRepository {
   /// parity; always null.
   Future<String?> getEmailByUsername(String username) async => null;
 
+  /// Settings > Notifications: 'always' (default), 'following' or 'never'.
+  /// Cloud Functions read it before writing like/comment/follow/live
+  /// notifications.
+  Future<String> getNotificationsFrom(String uid) async {
+    final snap = await _users.doc(uid).get();
+    final v = snap.data()?['notificationsFrom'];
+    return v is String ? v : 'always';
+  }
+
+  Future<void> setNotificationsFrom(String uid, String value) =>
+      _users.doc(uid).update({'notificationsFrom': value});
+
   Future<void> updateUserDocument({
     required String uid,
     String? username,

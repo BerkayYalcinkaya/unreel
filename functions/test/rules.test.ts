@@ -112,6 +112,17 @@ describe('wallets', () => {
   });
 });
 
+describe('notification preference', () => {
+  it('owner sets notificationsFrom to a known value only', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/prefUser'), { displayName: 'P' });
+    });
+    await assertSucceeds(updateDoc(doc(as('prefUser'), 'users/prefUser'), { notificationsFrom: 'following' }));
+    await assertFails(updateDoc(doc(as('prefUser'), 'users/prefUser'), { notificationsFrom: 'spam' }));
+    await assertFails(updateDoc(doc(as('bob'), 'users/prefUser'), { notificationsFrom: 'never' }));
+  });
+});
+
 describe('testers', () => {
   it('nobody can read or write the mock purchase allowlist', async () => {
     await assertFails(getDoc(doc(as('alice'), 'testers/alice')));

@@ -41,6 +41,25 @@ export function actorFields(uid: string, user: DocumentSnapshot | undefined): No
   };
 }
 
+/**
+ * users/{uid}.notificationsFrom (set in Settings > Notifications):
+ * 'always' (default), 'following' (only accounts the recipient follows),
+ * 'never'. Transaction read: call it before the transaction's first write.
+ */
+export async function allowsNotificationFrom(
+  tx: Transaction,
+  recipient: DocumentSnapshot,
+  actorUid: string,
+): Promise<boolean> {
+  const pref = (recipient.get('notificationsFrom') as string | undefined) ?? 'always';
+  if (pref === 'never') return false;
+  if (pref === 'following') {
+    const follows = await tx.get(recipient.ref.collection('following').doc(actorUid));
+    return follows.exists;
+  }
+  return true;
+}
+
 /** Writes (or refreshes, for a deterministic id) a notification. */
 export function writeNotification(
   w: Transaction | WriteBatch,

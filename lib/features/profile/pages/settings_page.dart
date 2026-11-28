@@ -478,6 +478,41 @@ class _NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<_NotificationsPage> {
   String _selected = 'always';
+  final _users = UserRepository();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final uid = AppAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final v = await _users.getNotificationsFrom(uid);
+      if (mounted) setState(() => _selected = v);
+    } catch (_) {}
+  }
+
+  Future<void> _select(String value) async {
+    final uid = AppAuth.instance.currentUser?.uid;
+    if (uid == null || value == _selected) return;
+    final previous = _selected;
+    setState(() => _selected = value);
+    try {
+      await _users.setNotificationsFrom(uid, value);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _selected = previous);
+      showToast(
+        context,
+        "That setting didn't save.",
+        detail: 'Try again in a moment.',
+        tone: ToastTone.error,
+      );
+    }
+  }
 
   static const _options = [
     _NotifOption(
@@ -522,7 +557,7 @@ class _NotificationsPageState extends State<_NotificationsPage> {
                           subtitle: opt.subtitle,
                           selected: _selected == opt.value,
                           showCaret: false,
-                          onTap: () => setState(() => _selected = opt.value),
+                          onTap: () => _select(opt.value),
                         ),
                     ],
                   ),

@@ -2,7 +2,7 @@ import { onDocumentCreated, onDocumentDeleted } from 'firebase-functions/firesto
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 import { db, FieldValue } from '../admin';
 import { REGION } from '../config';
-import { actorFields, writeNotification } from '../notifications';
+import { actorFields, allowsNotificationFrom, writeNotification } from '../notifications';
 import { runOnce } from './once';
 
 const users = () => db().collection('users');
@@ -35,11 +35,13 @@ export const onFollowCreated = onDocumentCreated(
         users().doc(targetUid),
       );
       if (!following.exists || mirror.exists) return;
+      // Reads first: the preference check may read the target's following list.
+      const notify = target.exists && !blocks(target, uid) && (await allowsNotificationFrom(tx, target, uid));
       tx.set(mirrorRef, { createdAt: following.get('createdAt') ?? FieldValue.serverTimestamp() });
       if (me.exists) tx.update(me.ref, { followingCount: FieldValue.increment(1) });
       if (target.exists) {
         tx.update(target.ref, { followersCount: FieldValue.increment(1) });
-        if (!blocks(target, uid)) writeNotification(tx, targetUid, `follow_${uid}`, 'follow', actorFields(uid, me));
+        if (notify) writeNotification(tx, targetUid, `follow_${uid}`, 'follow', actorFields(uid, me));
       }
     });
   },
@@ -79,8 +81,9 @@ export const onLikeCreated = onDocumentCreated(
       if (!post.exists) return;
       const owner = post.get('uid') as string;
       const ownerDoc = owner && owner !== uid ? await tx.get(users().doc(owner)) : null;
+      const notify = !!ownerDoc?.exists && !blocks(ownerDoc, uid) && (await allowsNotificationFrom(tx, ownerDoc, uid));
       tx.update(post.ref, { likesCount: FieldValue.increment(1) });
-      if (ownerDoc?.exists && !blocks(ownerDoc, uid)) {
+      if (notify) {
         writeNotification(tx, owner, `like_${postId}_${uid}`, 'like', {
           ...actorFields(uid, liker),
           postId,
@@ -118,8 +121,9 @@ export const onCommentCreated = onDocumentCreated(
       if (!post.exists) return;
       const owner = post.get('uid') as string;
       const ownerDoc = owner && owner !== uid ? await tx.get(users().doc(owner)) : null;
+      const notify = !!ownerDoc?.exists && !blocks(ownerDoc, uid) && (await allowsNotificationFrom(tx, ownerDoc, uid));
       tx.update(post.ref, { commentsCount: FieldValue.increment(1) });
-      if (ownerDoc?.exists && !blocks(ownerDoc, uid)) {
+      if (notify) {
         writeNotification(tx, owner, `comment_${commentId}`, 'comment', {
           ...actorFields(uid, author),
           postId,

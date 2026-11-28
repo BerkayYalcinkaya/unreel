@@ -93,9 +93,13 @@ async function notifyFollowers(hostUid: string, liveId: string): Promise<void> {
     users.doc(hostUid).collection('followers').get(),
   ]);
   if (followers.empty) return;
+  // Followers already follow the host, so only 'never' opts out here.
+  const prefs = await db().getAll(...followers.docs.map((f) => users.doc(f.id)));
+  const muted = new Set(prefs.filter((u) => u.get('notificationsFrom') === 'never').map((u) => u.id));
   const writer = db().bulkWriter();
   const actor = actorFields(hostUid, host);
   for (const f of followers.docs) {
+    if (muted.has(f.id)) continue;
     writer.set(notificationRef(f.id, `live_${liveId}`), notificationData('liveStarted', { ...actor, liveId }));
   }
   await writer.close();
