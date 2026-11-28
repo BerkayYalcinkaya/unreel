@@ -67,6 +67,8 @@ done
 gcloud auth application-default login   # bir kere
 npm run seed                             # orvion-unreel'e yazar
 npm run seed:wipe                        # isSeed == true olan her şeyi siler
+npm run demo-account                     # ortak demo hesabı (demo@unreel.test) 1.000 coin'e sıfırlar
+npm run dev-account                      # tester hesabı dev@unreel.test, şifre ../env.json'a
 ```
 
 ## 4. Emulator (yerel, ücretsiz, fal çağrısı yok)
