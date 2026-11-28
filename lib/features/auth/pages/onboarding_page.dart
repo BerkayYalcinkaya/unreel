@@ -611,7 +611,7 @@ class _IntroSlideState extends State<_IntroSlide>
                   ),
                   _FloatFrame(
                     progress: generative,
-                    child: Text('Generative', style: wordStyle, maxLines: 1),
+                    child: Text('generative', style: wordStyle, maxLines: 1),
                   ),
                   // "social" opens a gap between the two words.
                   Align(
