@@ -17,7 +17,7 @@ import { contentWords, demoTargetSlot, matchDemoScene, slotAt, type DemoScene } 
 import { SCENE_TAGS, SCENES } from '../scripts/seed-data';
 import { CONTINUE_SUFFIX, capScenePrompt, falPromptFor, shownPromptFor, slotId } from '../src/live/prompts';
 import { outcomeFromOutput, parseWebhookBody } from '../src/fal';
-import { parseRecommendation, rulePick, systemPrompt } from '../src/recommend';
+import { parseRecommendation, rulePick, systemPrompt, takeFromWindow } from '../src/recommend';
 import { parseReelSeconds, reelCoins } from '../src/pricing';
 import { decodeImage } from '../src/callables/generation';
 
@@ -260,5 +260,27 @@ describe('reel durations', () => {
     assert.equal(parseReelSeconds(REEL_MODELS['h3-max'], 7), null);
     assert.equal(parseReelSeconds(REEL_MODELS['veo-3.1'], 5), null);
     assert.equal(parseReelSeconds(REEL_MODELS['h3-max'], '10'), 10);
+  });
+});
+
+describe('auto suggestion rate limit', () => {
+  const H = 60 * 60 * 1000;
+  it('allows up to the limit in one hour, then blocks', () => {
+    let state = undefined as { windowStart: number; count: number } | undefined;
+    const t0 = 1_000_000;
+    for (let i = 0; i < 30; i++) {
+      const r = takeFromWindow(state, t0 + i, 30);
+      assert.equal(r.allowed, true, `call ${i + 1}`);
+      state = r.next;
+    }
+    assert.equal(takeFromWindow(state, t0 + 100, 30).allowed, false);
+  });
+  it('resets after the hour', () => {
+    const r = takeFromWindow({ windowStart: 0, count: 30 }, H, 30);
+    assert.deepEqual(r, { allowed: true, next: { windowStart: H, count: 1 } });
+  });
+  it('treats missing or broken state as a fresh window', () => {
+    assert.equal(takeFromWindow(undefined, 5).allowed, true);
+    assert.equal(takeFromWindow({ windowStart: undefined, count: undefined }, 5).allowed, true);
   });
 });

@@ -225,6 +225,11 @@ service cloud.firestore {
       }
     }
 
+    // ── rateLimits (server-side counters; functions only) ─────────────────
+    match /rateLimits/{uid} {
+      allow read, write: if false;
+    }
+
     // ── testers (mock purchase allowlist; Admin SDK / console only) ───────
     match /testers/{uid} {
       allow read, write: if false;

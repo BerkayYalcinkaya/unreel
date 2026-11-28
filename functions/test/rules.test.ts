@@ -123,6 +123,13 @@ describe('notification preference', () => {
   });
 });
 
+describe('rateLimits', () => {
+  it('clients cannot read or reset their own counters', async () => {
+    await assertFails(getDoc(doc(as('alice'), 'rateLimits/alice')));
+    await assertFails(setDoc(doc(as('alice'), 'rateLimits/alice'), { recommendCount: 0 }));
+  });
+});
+
 describe('testers', () => {
   it('nobody can read or write the mock purchase allowlist', async () => {
     await assertFails(getDoc(doc(as('alice'), 'testers/alice')));

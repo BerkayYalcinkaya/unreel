@@ -4,7 +4,7 @@ import { db, saveWithToken } from '../admin';
 import { FAL_API_KEY, FAL_WEBHOOK_SECRET, LIMITS, REGION } from '../config';
 import { createGeneratingPost, failPost, postsCol, submitPostJob } from '../posts';
 import { parseReelModel, parseReelSeconds, REEL_MODELS, reelCoins, routeReelModel, SPELL, spellInput, styleModifier } from '../pricing';
-import { recommendReelModel as suggestReelModel } from '../recommend';
+import { recommendReelModel as suggestReelModel, rulePick, takeRecommendSlot } from '../recommend';
 import { dataOf, docId, errorMessage, hashtagsOf, requireUid, text } from '../util';
 
 const callableOpts = {
@@ -22,12 +22,13 @@ const callableOpts = {
 export const recommendReelModel = onCall(
   { region: REGION, secrets: [FAL_API_KEY], memory: '256MiB' as const, timeoutSeconds: 20 },
   async (request) => {
-    requireUid(request);
+    const uid = requireUid(request);
     const data = dataOf(request);
     const userPrompt = text(data.prompt, 'prompt', 1, LIMITS.reelPromptMax);
     const modifier = styleModifier(data.style);
     const prompt = modifier ? `${userPrompt}, ${modifier}` : userPrompt;
-    const rec = await suggestReelModel(prompt);
+    // Capped per user (30/hour); over the cap the free keyword rules answer.
+    const rec = (await takeRecommendSlot(uid)) ? await suggestReelModel(prompt) : rulePick(prompt);
     return { model: rec.model, coins: REEL_MODELS[rec.model].coins, reason: rec.reason, source: rec.source };
   },
 );

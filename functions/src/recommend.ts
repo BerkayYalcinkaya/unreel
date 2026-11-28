@@ -1,4 +1,5 @@
 import { logger } from 'firebase-functions';
+import { db } from './admin';
 import { FAL_API_KEY, isEmulator } from './config';
 import { REEL_MODELS, type ReelModelId } from './pricing';
 
@@ -86,6 +87,55 @@ export function parseRecommendation(output: unknown): Recommendation | null {
     return { model: model as ReelModelId, reason, source: 'llm' };
   } catch {
     return null;
+  }
+}
+
+/**
+ * Per-user cap on LLM suggestions: each one costs real fal credit while the
+ * user pays nothing, so a script could otherwise drain the account. Over the
+ * cap the keyword rules answer (free), so Auto keeps working.
+ * State: rateLimits/{uid} { recommendWindowStart (ms), recommendCount }.
+ */
+export const RECOMMEND_LIMIT_PER_HOUR = 30;
+const WINDOW_MS = 60 * 60 * 1000;
+
+export interface WindowState {
+  windowStart: number;
+  count: number;
+}
+
+/** Fixed one-hour window: allowed while count < limit. Pure for tests. */
+export function takeFromWindow(
+  prev: Partial<WindowState> | undefined,
+  now: number,
+  limit: number = RECOMMEND_LIMIT_PER_HOUR,
+): { allowed: boolean; next: WindowState } {
+  const start = typeof prev?.windowStart === 'number' ? prev.windowStart : 0;
+  const count = typeof prev?.count === 'number' ? prev.count : 0;
+  if (now - start >= WINDOW_MS) return { allowed: true, next: { windowStart: now, count: 1 } };
+  if (count >= limit) return { allowed: false, next: { windowStart: start, count } };
+  return { allowed: true, next: { windowStart: start, count: count + 1 } };
+}
+
+/** Takes one LLM suggestion slot for `uid`; false when over the cap. */
+export async function takeRecommendSlot(uid: string, now: number = Date.now()): Promise<boolean> {
+  const ref = db().collection('rateLimits').doc(uid);
+  try {
+    return await db().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const { allowed, next } = takeFromWindow(
+        { windowStart: snap.get('recommendWindowStart'), count: snap.get('recommendCount') },
+        now,
+      );
+      if (allowed) {
+        tx.set(ref, { recommendWindowStart: next.windowStart, recommendCount: next.count }, { merge: true });
+      }
+      return allowed;
+    });
+  } catch (err) {
+    // If the counter itself fails, don't spend fal credit blindly.
+    logger.warn('auto suggestion: rate limit check failed', { error: String(err).slice(0, 200) });
+    return false;
   }
 }
 
