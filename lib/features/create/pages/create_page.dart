@@ -6,7 +6,6 @@ import 'package:unreel/core/theme/phosphor_icons.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/config/app_constants.dart';
-import '../../../core/services/consent_service.dart';
 import '../../../core/utils/keyboard_utils.dart';
 import '../../../core/widgets/kit.dart';
 import '../../../navigation/main_tab_controller.dart';
@@ -17,7 +16,6 @@ import '../../../core/services/purchases_service.dart';
 import '../data/discover_templates.dart';
 import '../providers/coin_provider.dart';
 import '../../live/pages/start_live_page.dart';
-import '../widgets/ai_consent_dialog.dart';
 import '../widgets/coin_gate.dart';
 import '../widgets/model_picker_sheet.dart';
 import '../widgets/prompt_field.dart';
@@ -526,17 +524,6 @@ class _CreatePageState extends ConsumerState<CreatePage> {
         icon: PhosphorIconsFill.pencilSimple,
       );
       return;
-    }
-
-    // AI consent check (one-time)
-    if (!await ConsentService.hasAiConsent()) {
-      if (!mounted) return;
-      final agreed = await showAiConsentDialog(context);
-      if (!agreed) {
-        if (mounted) setState(() => _isCreateLocked = false);
-        return;
-      }
-      await ConsentService.setAiConsent();
     }
 
     String finalPrompt = prompt;

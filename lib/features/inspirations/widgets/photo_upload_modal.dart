@@ -13,12 +13,10 @@ import 'package:video_player/video_player.dart';
 
 import '../../../core/config/app_constants.dart';
 import '../../../core/models/inspiration_model.dart';
-import '../../../core/services/consent_service.dart';
 import '../../../core/widgets/kit.dart';
 import '../../create/data/video_generation_service.dart';
 import '../../create/data/generation_job_manager.dart';
 import '../../create/providers/coin_provider.dart';
-import '../../create/widgets/ai_consent_dialog.dart';
 import '../../create/widgets/coin_gate.dart';
 
 /// The photo picker for a spell, shown as a kit BottomSheet body
@@ -143,13 +141,6 @@ class _PhotoUploadModalState extends ConsumerState<PhotoUploadModal> {
       return;
     }
 
-    // AI consent check — same gate as the Unreel screen.
-    if (!await ConsentService.hasAiConsent()) {
-      if (!mounted) return;
-      final agreed = await showAiConsentDialog(context, photo: true);
-      if (!agreed) return;
-      await ConsentService.setAiConsent();
-    }
     if (!mounted) return;
 
     if (_generationManager.isBusy) {

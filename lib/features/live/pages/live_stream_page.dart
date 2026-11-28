@@ -148,7 +148,6 @@ class _LiveStreamPageState extends ConsumerState<LiveStreamPage>
       );
       return;
     }
-    if (!await ensureLiveAiConsent(context)) return;
     setState(() => _sending = true);
     try {
       await _repo.addPrompt(live.liveId, text);

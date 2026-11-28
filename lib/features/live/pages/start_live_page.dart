@@ -73,7 +73,6 @@ class _StartLivePageState extends ConsumerState<StartLivePage> {
       );
       return;
     }
-    if (!await ensureLiveAiConsent(context)) return;
 
     setState(() => _starting = true);
     try {

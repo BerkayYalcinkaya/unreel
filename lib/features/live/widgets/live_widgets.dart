@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:unreel/core/theme/phosphor_icons.dart';
 import 'package:video_player/video_player.dart';
 
-import '../../../core/services/consent_service.dart';
 import '../../../core/utils/media_source.dart';
 import '../../../core/widgets/kit.dart';
 
@@ -306,35 +304,3 @@ class _LiveClipPlayerState extends State<LiveClipPlayer> {
   }
 }
 
-/// One-time AI data disclosure (shared key with Unreel / Spells).
-Future<bool> ensureLiveAiConsent(BuildContext context) async {
-  if (await ConsentService.hasAiConsent()) return true;
-  if (!context.mounted) return false;
-  final agreed = await showUnreelDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder:
-        (ctx) => UnreelDialog(
-          icon: PhosphorIconsRegular.info,
-          title: 'How live prompts are used',
-          message:
-              'Live prompts and comments go to fal.ai, a third-party AI service, '
-              'to make the stream. Unreel never sends photos for live streams.',
-          actions: [
-            UnreelButton.secondary(
-              label: 'Not now',
-              size: UnreelButtonSize.dialog,
-              inSheet: true,
-              onPressed: () => Navigator.pop(ctx, false),
-            ),
-            UnreelButton.primary(
-              label: 'Agree',
-              size: UnreelButtonSize.dialog,
-              onPressed: () => Navigator.pop(ctx, true),
-            ),
-          ],
-        ),
-  );
-  if (agreed == true) await ConsentService.setAiConsent();
-  return agreed == true;
-}
