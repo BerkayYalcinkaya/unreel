@@ -8,9 +8,8 @@
  * - testers/{uid}: allowed to use the mock purchase callables.
  * - wallets/{uid}: topped up to at least 2,000 coins.
  * - Merges DEV_LOGIN ("email:password") into ../env.json (chmod 600,
- *   git-ignored), next to FIREBASE_IOS_API_KEY. The password is never printed.
- *
- * Run the app with: flutter run --dart-define-from-file=env.json
+ *   git-ignored). The password is never printed; read it from that file to
+ *   sign in on the normal sign-in screen.
  */
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';

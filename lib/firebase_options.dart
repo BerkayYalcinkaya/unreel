@@ -7,9 +7,8 @@
 // security rules and Cloud Functions (coins, testers allowlist). The fal key
 // never leaves Secret Manager.
 //
-// Optional git-ignored env.json can override it and add a dev login:
-//   flutter run --dart-define-from-file=env.json
-// env.json: {"FIREBASE_IOS_API_KEY": "...", "DEV_LOGIN": "email:password"}
+// It can be overridden at build time with
+// --dart-define=FIREBASE_IOS_API_KEY=... (or --dart-define-from-file).
 //
 // `iosClientId` is filled in after Google sign-in is enabled (it appears as
 // CLIENT_ID in GoogleService-Info.plist). Until then Google sign-in is

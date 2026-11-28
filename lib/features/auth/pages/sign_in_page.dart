@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:unreel/core/backend/app_auth.dart';
-import 'package:unreel/core/backend/backend.dart';
 import 'package:flutter/material.dart';
 import 'package:unreel/core/theme/phosphor_icons.dart';
 
@@ -14,7 +13,6 @@ import '../../profile/data/user_repository.dart';
 import '../widgets/auth_kit.dart';
 import '../widgets/google_logo_painter.dart';
 import '../widgets/reset_password_dialog.dart';
-import 'feature_tour_page.dart';
 import 'signup_page.dart';
 
 class SignInPage extends StatefulWidget {
@@ -58,37 +56,6 @@ class _SignInPageState extends State<SignInPage> {
         _passwordError = null;
         _formError = null;
       });
-    }
-  }
-
-  /// Emulator builds only: signs in the seeded test account and plays the
-  /// feature tour on top of the app, so a demo can start in one tap.
-  Future<void> _devSignIn() async {
-    dismissKeyboard(context);
-    final nav = Navigator.of(context, rootNavigator: true);
-    setState(() => _isLoading = true);
-    try {
-      await Backend.devSignIn();
-      unawaited(
-        nav.push(
-          MaterialPageRoute<void>(
-            fullscreenDialog: true,
-            builder: (_) => FeatureTourPage(onComplete: () => nav.pop()),
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      showToast(
-        context,
-        "Dev sign in didn't work",
-        detail:
-            Backend.useEmulator
-                ? 'Start the emulators and run npm run seed:emulator first.'
-                : 'Check DEV_LOGIN in env.json.',
-        tone: ToastTone.error,
-      );
     }
   }
 
@@ -441,13 +408,6 @@ class _SignInPageState extends State<SignInPage> {
                     ),
                   ],
                 ),
-                if (Backend.devSignInAvailable) ...[
-                  const SizedBox(height: AppSpace.s3),
-                  UnreelButton.secondary(
-                    label: 'Dev sign in',
-                    onPressed: _isLoading ? null : _devSignIn,
-                  ),
-                ],
                 const SizedBox(height: AppSpace.s6),
                 const AuthLegalLine(),
                 SizedBox(height: isCompact ? AppSpace.s5 : AppSpace.s8),

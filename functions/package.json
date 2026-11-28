@@ -22,7 +22,8 @@
     "seed:emulator:wipe": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 tsx scripts/seed.ts --project ${EMULATOR_PROJECT:-orvion-unreel} --wipe",
     "smoke": "SMOKE_PROJECT=${EMULATOR_PROJECT:-orvion-unreel} tsx test/emulator-smoke.ts",
     "logs": "firebase functions:log --project orvion-unreel",
-    "dev-account": "tsx scripts/dev-account.ts"
+    "dev-account": "tsx scripts/dev-account.ts",
+    "demo-account": "tsx scripts/demo-account.ts"
   },
   "dependencies": {
     "ffmpeg-static": "^5.3.0",

@@ -36,44 +36,6 @@ class Backend {
 
   static String? get uid => FirebaseAuth.instance.currentUser?.uid;
 
-  /// Seeded emulator account (functions/scripts/seed.ts). Emulator only:
-  /// it does not exist in the real project.
-  static const String devEmail = 'tester@unreel.test';
-  static const String _devPassword = 'unreel-emulator-only';
-
-  /// Real-project dev account, "email:password", passed at build time with
-  /// `--dart-define-from-file=env.json` (git-ignored, never committed).
-  static const String _devLogin = String.fromEnvironment('DEV_LOGIN');
-
-  /// Whether the sign-in page shows "Dev sign in".
-  static bool get devSignInAvailable =>
-      useEmulator || _devLogin.indexOf(':') > 0;
-
-  /// "Dev sign in" on the sign-in page: the seeded tester on the emulator,
-  /// the DEV_LOGIN account against the real project.
-  static Future<void> devSignIn() async {
-    String email;
-    String password;
-    if (useEmulator) {
-      email = devEmail;
-      password = _devPassword;
-    } else {
-      final i = _devLogin.indexOf(':');
-      if (i <= 0) {
-        throw const BackendException(
-          'unavailable',
-          'No dev account in this build.',
-        );
-      }
-      email = _devLogin.substring(0, i);
-      password = _devLogin.substring(i + 1);
-    }
-    await FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
-  }
-
   static Future<void> init() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,

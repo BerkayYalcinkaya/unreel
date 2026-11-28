@@ -61,7 +61,7 @@ flutter pub get
 flutter run --dart-define=USE_FIREBASE_EMULATOR=true
 ```
 
-On the emulator build the sign-in screen has **Dev sign in** (the seeded tester, 5,000 coins).
+On the emulator build, sign in with the seeded tester (`tester@unreel.test`, password in `functions/scripts/seed.ts`, 5,000 coins), or pass `--dart-define=EMULATOR_TEST_LOGIN=email:password` to sign in on launch.
 
 Tests: `cd functions && npm test` (rules + unit tests).
 
@@ -69,10 +69,9 @@ Tests: `cd functions && npm test` (rules + unit tests).
 
 ```sh
 cd functions && npm run dev-account   # needs gcloud application-default credentials
-flutter run --dart-define-from-file=env.json
 ```
 
-This creates `dev@unreel.test` with a random password, saved only to the git-ignored `env.json`, and shows **Dev sign in** on the sign-in screen.
+This creates `dev@unreel.test` (a tester, so it can use the test coin purchases) with a random password saved only to the git-ignored `env.json`.
 
 ## Try it on the live backend
 
@@ -87,7 +86,13 @@ flutter run
 
 The app connects to the live Firebase project. The Firebase iOS API key in `lib/firebase_options.dart` is a client identifier (it ships inside every build), restricted to the `com.orvion.unreel` bundle; access is enforced by security rules and Cloud Functions. The fal API key never leaves Firebase Secret Manager. New accounts start with 0 coins.
 
-An optional git-ignored `env.json` can add a dev login (`{"DEV_LOGIN": "email:password"}`), shown as **Dev sign in**: `flutter run --dart-define-from-file=env.json`.
+**Demo login** (on the normal sign-in screen):
+
+| Email | Password |
+|---|---|
+| `demo@unreel.test` | `unreel-demo` |
+
+It's a shared public account with 1,000 coins and can't buy more; `cd functions && npm run demo-account` resets it to 1,000.
 
 ## Coins and test purchases
 
