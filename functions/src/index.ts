@@ -9,7 +9,7 @@ import './admin';
 setGlobalOptions({ region: REGION, maxInstances: 20 });
 
 // Callables
-export { generateReel, castSpell } from './callables/generation';
+export { generateReel, castSpell, recommendReelModel } from './callables/generation';
 export { startLive, sendLivePrompt, endLive } from './callables/live';
 export { deleteMyAccount } from './callables/account';
 export { mockPurchaseCoins, mockPurchaseUnreelPlus, mockCancelUnreelPlus } from './callables/purchases';

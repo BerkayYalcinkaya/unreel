@@ -45,6 +45,9 @@ class _CreatePageState extends ConsumerState<CreatePage> {
   VideoStyle _selectedStyle = AppConstants.videoStyles.first;
   ReelModel _selectedModel = AppConstants.reelModelById('auto');
 
+  /// True while the Auto suggestion is being fetched.
+  bool _suggesting = false;
+
   @override
   void initState() {
     super.initState();
@@ -235,9 +238,10 @@ class _CreatePageState extends ConsumerState<CreatePage> {
               onPressed: _explainWait,
             )
           : UnreelButton.primary(
-              label: 'Unreel it',
-              cost: _selectedModel.coins,
-              onPressed: _onCreate,
+              label: _suggesting ? 'Finding the best model' : 'Unreel it',
+              cost: _suggesting ? null : _selectedModel.coins,
+              loading: _suggesting,
+              onPressed: _suggesting ? null : _onCreate,
             ),
     );
   }
@@ -447,6 +451,36 @@ class _CreatePageState extends ConsumerState<CreatePage> {
     if (picked != null && mounted) setState(() => _selectedModel = picked);
   }
 
+  /// Fetches the Auto suggestion and shows it. Returns the model to use, or
+  /// null if the user closed the pop-up. If the suggestion can't be fetched,
+  /// the picker opens so the user is never stuck.
+  Future<ReelModel?> _resolveAuto(String prompt) async {
+    setState(() => _suggesting = true);
+    AutoSuggestion? suggestion;
+    try {
+      suggestion = await _videoService.recommendModel(prompt);
+    } catch (_) {
+      suggestion = null;
+    } finally {
+      if (mounted) setState(() => _suggesting = false);
+    }
+    if (!mounted) return null;
+    if (suggestion == null) {
+      return showModelPicker(context, selected: AppConstants.reelModelById('h3-max'));
+    }
+    final choice = await showAutoSuggestion(
+      context,
+      model: suggestion.model,
+      reason: suggestion.reason,
+    );
+    if (!mounted || choice == null) return null;
+    if (choice == AutoSuggestionChoice.accept) return suggestion.model;
+    final other = await showModelPicker(context, selected: suggestion.model);
+    if (other == null || other.id != 'auto') return other;
+    // Picking Auto again from the list means "use the suggestion".
+    return suggestion.model;
+  }
+
   Future<void> _onCreate() async {
     dismissKeyboard(context);
     if (_generationManager.isBusy || _isCreateLocked) {
@@ -477,11 +511,23 @@ class _CreatePageState extends ConsumerState<CreatePage> {
       await ConsentService.setAiConsent();
     }
 
+    String finalPrompt = prompt;
+    if (_selectedStyle.promptModifier != null) {
+      finalPrompt = '$prompt, ${_selectedStyle.promptModifier}';
+    }
+
+    // Auto: a fal LLM suggests a model; the user accepts it or picks another.
+    var model = _selectedModel;
+    if (model.id == 'auto') {
+      final picked = await _resolveAuto(finalPrompt);
+      if (picked == null || !mounted) return;
+      model = picked;
+    }
+
     // Coin check. Short on coins: Unreel+ members get the coin shop, everyone
     // else the Unreel+ paywall.
     final coins = await ref.read(coinBalanceProvider.future);
     if (!mounted) return;
-    final model = _selectedModel;
     final requiredCoins = model.coins;
     if (coins < requiredCoins) {
       await handleShortOnCoins(
@@ -496,13 +542,7 @@ class _CreatePageState extends ConsumerState<CreatePage> {
     setState(() => _isCreateLocked = true);
 
     try {
-      String finalPrompt = prompt;
-      if (_selectedStyle.promptModifier != null) {
-        finalPrompt = '$prompt, ${_selectedStyle.promptModifier}';
-      }
-
       final outcome = await _generationManager.submitAndTrack(
-        // 'auto' lets the server pick the model from the prompt and style.
         () => _videoService.generateVideo(
           modelId: model.id,
           prompt: finalPrompt,

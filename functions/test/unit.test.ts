@@ -17,6 +17,7 @@ import { contentWords, demoTargetSlot, matchDemoScene, slotAt, type DemoScene } 
 import { SCENE_TAGS, SCENES } from '../scripts/seed-data';
 import { CONTINUE_SUFFIX, capScenePrompt, falPromptFor, shownPromptFor, slotId } from '../src/live/prompts';
 import { outcomeFromOutput, parseWebhookBody } from '../src/fal';
+import { parseRecommendation, rulePick, systemPrompt } from '../src/recommend';
 import { decodeImage } from '../src/callables/generation';
 
 describe('prices (contract table)', () => {
@@ -204,5 +205,37 @@ describe('castSpell image decoding', () => {
     assert.throws(() => decodeImage('not base64 !!'));
     assert.throws(() => decodeImage(Buffer.from('GIF89a....').toString('base64')));
     assert.throws(() => decodeImage('A'.repeat(12 * 1024 * 1024)));
+  });
+});
+
+describe('auto suggestion', () => {
+  it('parses the LLM JSON, even wrapped in text or code fences', () => {
+    assert.deepEqual(parseRecommendation('{"model":"kling-3-pro","reason":"Real faces and dialogue."}'), {
+      model: 'kling-3-pro',
+      reason: 'Real faces and dialogue.',
+      source: 'llm',
+    });
+    assert.equal(parseRecommendation('Sure!\n```json\n{"model": "wan-3", "reason": "Busy scene."}\n```')?.model, 'wan-3');
+  });
+  it('rejects unknown models, broken JSON and non-strings', () => {
+    assert.equal(parseRecommendation('{"model":"seedance-2","reason":"x"}'), null);
+    assert.equal(parseRecommendation('{"model":"toString"}'), null);
+    assert.equal(parseRecommendation('no json here'), null);
+    assert.equal(parseRecommendation(undefined), null);
+  });
+  it('fills or trims the reason', () => {
+    assert.equal(parseRecommendation('{"model":"h3-max"}')?.reason, 'The best fit for this idea.');
+    const long = parseRecommendation(`{"model":"h3-max","reason":"${'a'.repeat(300)}"}`);
+    assert.ok(long && long.reason.length <= 120);
+  });
+  it('rules: sound -> audio model, stylized -> PixVerse, else H3 Max', () => {
+    assert.equal(rulePick('A grandma sings happy birthday to her cat').model, 'gemini-omni-flash');
+    assert.equal(rulePick('Anime girl running through a neon city').model, 'pixverse-v6');
+    assert.equal(rulePick('A paper boat drifts down a rainy street').model, 'h3-max');
+  });
+  it('the system prompt lists every model with its price and never Seedance', () => {
+    const sp = systemPrompt();
+    for (const [id, m] of Object.entries(REEL_MODELS)) assert.ok(sp.includes(`${id} (${m.coins} coins)`), id);
+    assert.ok(!/seedance/i.test(sp));
   });
 });

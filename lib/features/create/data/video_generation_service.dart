@@ -26,6 +26,21 @@ class VideoGenerationService {
     return _postId(data);
   }
 
+  /// "Auto": asks the server which model fits [prompt] (a fal LLM with
+  /// keyword fallback). Returns the suggested model and a one-line reason.
+  Future<AutoSuggestion> recommendModel(String prompt) async {
+    final data = await Backend.call('recommendReelModel', {'prompt': prompt});
+    final id = data['model'] as String? ?? 'h3-max';
+    final model = AppConstants.reelModels.any((m) => m.id == id && id != 'auto')
+        ? AppConstants.reelModelById(id)
+        : AppConstants.reelModelById('h3-max');
+    final reason = (data['reason'] as String?)?.trim();
+    return AutoSuggestion(
+      model: model,
+      reason: (reason == null || reason.isEmpty) ? 'The best fit for this idea.' : reason,
+    );
+  }
+
   /// Image to video ("Cast this spell").
   Future<String> generateInspirationVideo({
     required InspirationCard card,
@@ -48,4 +63,11 @@ class VideoGenerationService {
     }
     return id;
   }
+}
+
+/// The "Auto" pick shown in the suggestion pop-up.
+class AutoSuggestion {
+  final ReelModel model;
+  final String reason;
+  const AutoSuggestion({required this.model, required this.reason});
 }

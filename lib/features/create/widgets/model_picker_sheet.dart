@@ -4,6 +4,112 @@ import 'package:unreel/core/theme/phosphor_icons.dart';
 import '../../../core/config/app_constants.dart';
 import '../../../core/widgets/kit.dart';
 
+/// What the user chose in the Auto suggestion pop-up.
+enum AutoSuggestionChoice { accept, pickAnother }
+
+/// The Auto suggestion pop-up: the model the fal LLM picked, its price and
+/// why. Resolves to accept / pickAnother, or null when dismissed.
+Future<AutoSuggestionChoice?> showAutoSuggestion(
+  BuildContext context, {
+  required ReelModel model,
+  required String reason,
+}) {
+  return showUnreelSheet<AutoSuggestionChoice>(
+    context: context,
+    builder: (_) => _AutoSuggestionSheet(model: model, reason: reason),
+  );
+}
+
+class _AutoSuggestionSheet extends StatelessWidget {
+  const _AutoSuggestionSheet({required this.model, required this.reason});
+
+  final ReelModel model;
+  final String reason;
+
+  @override
+  Widget build(BuildContext context) {
+    return UnreelSheet(
+      title: 'Auto picked',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpace.s4),
+            decoration: BoxDecoration(
+              color: AppColors.apricotTint,
+              borderRadius: BorderRadius.circular(AppRadius.field),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        model.name,
+                        style: AppText.headline.copyWith(
+                          color: AppColors.apricot,
+                        ),
+                      ),
+                    ),
+                    if (model.hasAudio) ...[
+                      const SizedBox(width: 8),
+                      const Icon(
+                        PhosphorIconsRegular.speakerHigh,
+                        size: 20,
+                        color: AppColors.apricot,
+                      ),
+                    ],
+                    const Spacer(),
+                    const Icon(
+                      PhosphorIconsFill.coins,
+                      size: 20,
+                      color: AppColors.apricot,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      UnreelFormat.number(model.coins),
+                      style: AppText.headline,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  model.tagline,
+                  style: AppText.body.copyWith(color: AppColors.text2),
+                ),
+                const SizedBox(height: AppSpace.s3),
+                Text(reason, style: AppText.bodyLg),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.s5),
+          UnreelButton.primary(
+            label: 'Unreel with ${model.name}',
+            cost: model.coins,
+            onPressed: () =>
+                Navigator.of(context).pop(AutoSuggestionChoice.accept),
+          ),
+          const SizedBox(height: AppSpace.s2),
+          UnreelButton.secondary(
+            label: 'Choose another',
+            inSheet: true,
+            onPressed: () =>
+                Navigator.of(context).pop(AutoSuggestionChoice.pickAnother),
+          ),
+          const SizedBox(height: AppSpace.s3),
+          Text(
+            'Powered by fal',
+            textAlign: TextAlign.center,
+            style: AppText.caption.copyWith(color: AppColors.text3),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Opens the "Pick a model" BottomSheet listing [AppConstants.reelModels].
 /// Selecting a row closes the sheet and resolves to that model.
 Future<ReelModel?> showModelPicker(

@@ -4,6 +4,7 @@ import { db, saveWithToken } from '../admin';
 import { FAL_API_KEY, FAL_WEBHOOK_SECRET, LIMITS, REGION } from '../config';
 import { createGeneratingPost, failPost, postsCol, submitPostJob } from '../posts';
 import { parseReelModel, REEL_MODELS, routeReelModel, SPELL, spellInput, styleModifier } from '../pricing';
+import { recommendReelModel as suggestReelModel } from '../recommend';
 import { dataOf, docId, errorMessage, hashtagsOf, requireUid, text } from '../util';
 
 const callableOpts = {
@@ -14,15 +15,33 @@ const callableOpts = {
 };
 
 /**
+ * recommendReelModel { prompt, style? } → { model, coins, reason, source }.
+ * The "Auto" suggestion: a fal LLM picks a reel model for the prompt (keyword
+ * rules if it fails). Free for the user; costs about $0.001 per call.
+ */
+export const recommendReelModel = onCall(
+  { region: REGION, secrets: [FAL_API_KEY], memory: '256MiB' as const, timeoutSeconds: 20 },
+  async (request) => {
+    requireUid(request);
+    const data = dataOf(request);
+    const userPrompt = text(data.prompt, 'prompt', 1, LIMITS.reelPromptMax);
+    const modifier = styleModifier(data.style);
+    const prompt = modifier ? `${userPrompt}, ${modifier}` : userPrompt;
+    const rec = await suggestReelModel(prompt);
+    return { model: rec.model, coins: REEL_MODELS[rec.model].coins, reason: rec.reason, source: rec.source };
+  },
+);
+
+/**
  * generateReel { prompt, style?, model? } → { postId }. Text to video.
- * model: auto (default, → H3 Max for now) 96 | h3-max 96 | flux-3-max 203 coins.
+ * model: auto (→ H3 Max) or any id in REEL_MODELS (see pricing.ts).
  * Post modelId = the fal endpoint used.
  */
 export const generateReel = onCall(callableOpts, async (request) => {
   const uid = requireUid(request);
   const data = dataOf(request);
   const choice = parseReelModel(data.model);
-  if (!choice) throw new HttpsError('invalid-argument', 'model must be auto, h3-max or flux-3-max.');
+  if (!choice) throw new HttpsError('invalid-argument', 'Unknown model.');
   const userPrompt = text(data.prompt, 'prompt', 1, LIMITS.reelPromptMax);
   const modifier = styleModifier(data.style);
   const prompt = modifier ? `${userPrompt}, ${modifier}` : userPrompt;
