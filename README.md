@@ -74,15 +74,20 @@ flutter run --dart-define-from-file=env.json
 
 This creates `dev@unreel.test` with a random password, saved only to the git-ignored `env.json`, and shows **Dev sign in** on the sign-in screen.
 
-## Running against the real project
+## Try it on the live backend
 
-The Firebase iOS API key is not in the repo. Put it in a git-ignored `env.json` at the repo root and build with `--dart-define-from-file=env.json`:
+Needs Flutter and Xcode on a Mac.
 
-```json
-{ "FIREBASE_IOS_API_KEY": "<iOS key from Google Cloud > Credentials>", "DEV_LOGIN": "<optional email:password>" }
+```sh
+git clone https://github.com/BerkayYalcinkaya/unreel && cd unreel
+flutter pub get
+open -a Simulator
+flutter run
 ```
 
-The key is restricted to the `com.orvion.unreel` bundle.
+The app connects to the live Firebase project. The Firebase iOS API key in `lib/firebase_options.dart` is a client identifier (it ships inside every build), restricted to the `com.orvion.unreel` bundle; access is enforced by security rules and Cloud Functions. The fal API key never leaves Firebase Secret Manager. New accounts start with 0 coins.
+
+An optional git-ignored `env.json` can add a dev login (`{"DEV_LOGIN": "email:password"}`), shown as **Dev sign in**: `flutter run --dart-define-from-file=env.json`.
 
 ## Coins and test purchases
 
