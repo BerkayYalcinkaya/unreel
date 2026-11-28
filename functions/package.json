@@ -1,0 +1,40 @@
+{
+  "name": "unreel-functions",
+  "private": true,
+  "description": "Cloud Functions for Unreel (Firebase project orvion-unreel).",
+  "engines": {
+    "node": "22"
+  },
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "typecheck": "tsc -p tsconfig.dev.json",
+    "test": "firebase emulators:exec --only firestore --project demo-unreel \"npm run test:run\"",
+    "test:run": "tsx --test test/*.test.ts",
+    "test:unit": "tsx --test test/unit.test.ts",
+    "emulators:prep": "test -f .secret.local || printf 'FAL_API_KEY=emulator-placeholder\\nFAL_WEBHOOK_SECRET=emulator-placeholder\\n' > .secret.local && npm run build",
+    "emulators": "npm run emulators:prep && firebase emulators:start --project ${EMULATOR_PROJECT:-orvion-unreel} --import ../.emulator-data --export-on-exit ../.emulator-data",
+    "emulators:fresh": "npm run emulators:prep && firebase emulators:start --project ${EMULATOR_PROJECT:-orvion-unreel} --export-on-exit ../.emulator-data",
+    "seed": "tsx scripts/seed.ts",
+    "seed:wipe": "tsx scripts/seed.ts --wipe",
+    "seed:emulator": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 tsx scripts/seed.ts --project ${EMULATOR_PROJECT:-orvion-unreel}",
+    "seed:emulator:wipe": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 tsx scripts/seed.ts --project ${EMULATOR_PROJECT:-orvion-unreel} --wipe",
+    "smoke": "SMOKE_PROJECT=${EMULATOR_PROJECT:-orvion-unreel} tsx test/emulator-smoke.ts",
+    "logs": "firebase functions:log --project orvion-unreel",
+    "dev-account": "tsx scripts/dev-account.ts"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@types/node": "^22.20.7",
+    "firebase": "^12.19.0",
+    "firebase-tools": "15.37.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3"
+  }
+}

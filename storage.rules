@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Unreel. Binding spec: docs/backend-contract.md ("Storage").
+// Functions (Admin SDK) write videos/, thumbs/, uploads/ and seed/ and hand out
+// token download URLs; rules only cover direct client access.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function imageUnder(maxBytes) {
+      return request.resource.size <= maxBytes
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Spell input photos.
+    match /uploads/{uid}/{file} {
+      allow read: if isUser(uid);
+      allow create, update: if isUser(uid) && imageUnder(10 * 1024 * 1024);
+      allow delete: if isUser(uid);
+    }
+
+    match /avatars/{uid}/{file} {
+      allow read: if signedIn();
+      allow create, update: if isUser(uid) && imageUnder(5 * 1024 * 1024);
+      allow delete: if isUser(uid);
+    }
+
+    match /videos/{uid}/{file} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /thumbs/{uid}/{file} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /seed/{rest=**} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Everything else is closed by default.
+  }
+}

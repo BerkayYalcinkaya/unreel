@@ -1,0 +1,438 @@
+{
+  "manifestVersion": 3,
+  "name": "Unreel",
+  "namespace": "Unreel",
+  "files": [
+    "assets/Logos/README.md",
+    "assets/Sample frames/README.md",
+    "assets/Screens/README.md",
+    "components/BottomSheet/README.md",
+    "components/Button/README.md",
+    "components/Chip/README.md",
+    "components/CoinBalance/README.md",
+    "components/ConfirmDialog/README.md",
+    "components/FeedOverlay/README.md",
+    "components/Logo/README.md",
+    "components/NotificationRow/README.md",
+    "components/PlanOption/README.md",
+    "components/ProfileHeader/README.md",
+    "components/ProfileTabs/README.md",
+    "components/PromptField/README.md",
+    "components/ScreenHeader/README.md",
+    "components/SpellCard/README.md",
+    "components/TabBar/README.md",
+    "components/Toast/README.md",
+    "components/UnreelPlusBadge/README.md",
+    "components/UnreelingCard/README.md",
+    "components/VideoTile/README.md",
+    "components/bundle.css",
+    "fonts/BricolageGrotesque.woff2",
+    "fonts/InstrumentSans.woff2",
+    "patterns.md",
+    "prompt-kit.md",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "BottomSheet",
+      "group": "Overlays",
+      "summary": "Every picker, list and secondary flow opens from the bottom."
+    },
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "Pill-shaped action button; the apricot primary marks the one thing a screen is for."
+    },
+    {
+      "name": "Chip",
+      "group": "Actions",
+      "summary": "A 36px pill for options, filters and quick actions next to content."
+    },
+    {
+      "name": "CoinBalance",
+      "group": "Commerce",
+      "summary": "The user's coin balance as a pill at the right of the screen header."
+    },
+    {
+      "name": "ConfirmDialog",
+      "group": "Overlays",
+      "summary": "A centered dialog for critical, irreversible decisions only."
+    },
+    {
+      "name": "FeedOverlay",
+      "group": "Feed",
+      "summary": "Everything drawn over a full-screen video on Home: the quietest UI in the app."
+    },
+    {
+      "name": "Logo",
+      "group": "Brand",
+      "summary": "The striped U: three concentric bands with round caps, from the outside apricot, opal-rose, opal-cream."
+    },
+    {
+      "name": "NotificationRow",
+      "group": "Content",
+      "summary": "One line in Activity: who did what, when, and a thumbnail or an action."
+    },
+    {
+      "name": "PlanOption",
+      "group": "Commerce",
+      "summary": "A selectable subscription plan on the Unreel+ paywall."
+    },
+    {
+      "name": "ProfileHeader",
+      "group": "Content",
+      "summary": "The top of You: identity, numbers, bio and actions."
+    },
+    {
+      "name": "ProfileTabs",
+      "group": "Navigation",
+      "summary": "Two equal tabs that split the You grid into Shared (released videos) and Unreleased (private drafts)."
+    },
+    {
+      "name": "PromptField",
+      "group": "Input",
+      "summary": "The heart of the Unreel screen: a large card where the user describes a reel."
+    },
+    {
+      "name": "ScreenHeader",
+      "group": "Navigation",
+      "summary": "The top of every tab screen: a display title on the left, utilities on the right."
+    },
+    {
+      "name": "SpellCard",
+      "group": "Content",
+      "summary": "A Spell is a ready-made video template the user casts on their own photo."
+    },
+    {
+      "name": "TabBar",
+      "group": "Navigation",
+      "summary": "Five-tab bottom navigation: Home, Spells, Unreel, Activity, You."
+    },
+    {
+      "name": "Toast",
+      "group": "Overlays",
+      "summary": "Short, transient feedback that floats in above the tab bar."
+    },
+    {
+      "name": "UnreelPlusBadge",
+      "group": "Commerce",
+      "summary": "The Unreel+ subscription badge: an opal pill with ink text."
+    },
+    {
+      "name": "UnreelingCard",
+      "group": "Generation",
+      "summary": "The status of a reel being generated: the main home of opal in the app."
+    },
+    {
+      "name": "VideoTile",
+      "group": "Content",
+      "summary": "One video in the You grid: 3 columns, 9:16, 2px gutters, edge to edge."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "order": [
+        "unreel-app-icon.svg",
+        "unreel-app-icon-1024.png",
+        "unreel-app-icon-night.svg",
+        "unreel-app-icon-night-1024.png",
+        "unreel-wordmark.svg",
+        "unreel-wordmark-ink.svg",
+        "unreel-mark.svg",
+        "unreel-mark-ink.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/unreel-app-icon.svg",
+          "id": "044cb3da924a07600a25f23abb5e6daa"
+        },
+        {
+          "path": "assets/Logos/unreel-app-icon-1024.png",
+          "id": "14d393d1684c6af9561347af37a3d9cc"
+        },
+        {
+          "path": "assets/Logos/unreel-app-icon-night.svg",
+          "id": "448b67398b6dc7f5c3116248298b0dd9"
+        },
+        {
+          "path": "assets/Logos/unreel-app-icon-night-1024.png",
+          "id": "0e5d9accae2381348385fa3c8c1ef9a4"
+        },
+        {
+          "path": "assets/Logos/unreel-wordmark.svg",
+          "id": "3a5477d93e2bf6192a3cf225c12cdb88"
+        },
+        {
+          "path": "assets/Logos/unreel-wordmark-ink.svg",
+          "id": "865d261dc427bc84462ace0e020d8a17"
+        },
+        {
+          "path": "assets/Logos/unreel-mark.svg",
+          "id": "b28447e087d015677d205b18ec5d9fdf"
+        },
+        {
+          "path": "assets/Logos/unreel-mark-ink.svg",
+          "id": "de009252532d3020f4cfba32a62c25ab"
+        }
+      ]
+    },
+    {
+      "name": "Screens",
+      "tile": "l",
+      "order": [
+        "unreel-screens-overview.png",
+        "home-feed.png",
+        "spells.png",
+        "unreel.png",
+        "sheet-style-picker.png",
+        "unreel-generating.png",
+        "you-shared.png",
+        "you-unreleased.png",
+        "activity.png",
+        "dialog-confirm-delete.png",
+        "paywall-unreel-plus.png"
+      ],
+      "files": [
+        {
+          "path": "assets/Screens/unreel-screens-overview.png",
+          "id": "b39ba3dea9d32ce28b32857dbf5f0fe5"
+        },
+        {
+          "path": "assets/Screens/home-feed.png",
+          "id": "3a4b50f3a45b7a21c53e5a48917dce5e"
+        },
+        {
+          "path": "assets/Screens/spells.png",
+          "id": "60bd935276a009e196f33d582ac0d9f3"
+        },
+        {
+          "path": "assets/Screens/unreel.png",
+          "id": "61529f4961f8c121c5699a2d3256f179"
+        },
+        {
+          "path": "assets/Screens/sheet-style-picker.png",
+          "id": "84bde27049d7566d23c9fde2cdf9ad90"
+        },
+        {
+          "path": "assets/Screens/unreel-generating.png",
+          "id": "3e3d38aa346f01f82af8a0eddb61fa6c"
+        },
+        {
+          "path": "assets/Screens/you-shared.png",
+          "id": "e2829107e1c9d610d1d238b69c24ecb3"
+        },
+        {
+          "path": "assets/Screens/you-unreleased.png",
+          "id": "4a8d0ee5bc50f19082b81ea774f0135e"
+        },
+        {
+          "path": "assets/Screens/activity.png",
+          "id": "24b82d7bf69b1fbbbb52f3bf26d2c930"
+        },
+        {
+          "path": "assets/Screens/dialog-confirm-delete.png",
+          "id": "09bfdd928c380fdfedc973c3ce1b5d10"
+        },
+        {
+          "path": "assets/Screens/paywall-unreel-plus.png",
+          "id": "e16e72553b21bb926ad2258b1c4c357f"
+        }
+      ]
+    },
+    {
+      "name": "Sample frames",
+      "tile": "s",
+      "order": [
+        "lanterns.png",
+        "whale.png",
+        "galaxy.png",
+        "dandelion.png",
+        "polaroid.png",
+        "toon.png"
+      ],
+      "files": [
+        {
+          "path": "assets/Sample frames/lanterns.png",
+          "id": "37fb3b93b40cb20f695a6b0dd5b6acdd"
+        },
+        {
+          "path": "assets/Sample frames/whale.png",
+          "id": "b3f7db04f93af21af0c9d8121a27d2dc"
+        },
+        {
+          "path": "assets/Sample frames/galaxy.png",
+          "id": "dcf1da533ef95269f6ee868613724af7"
+        },
+        {
+          "path": "assets/Sample frames/dandelion.png",
+          "id": "98939693865dc270229c0d9ddb897020"
+        },
+        {
+          "path": "assets/Sample frames/polaroid.png",
+          "id": "0f6b76cb01aa92a6a02c358b7e832a46"
+        },
+        {
+          "path": "assets/Sample frames/toon.png",
+          "id": "9a1c342be0e6677f54a1bc18e14ee9ed"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Logos/unreel-app-icon-1024.png": {
+        "store": "blob",
+        "id": "14d393d1684c6af9561347af37a3d9cc",
+        "bytes": 83279,
+        "type": "image/png"
+      },
+      "assets/Logos/unreel-app-icon-night-1024.png": {
+        "store": "blob",
+        "id": "0e5d9accae2381348385fa3c8c1ef9a4",
+        "bytes": 96270,
+        "type": "image/png"
+      },
+      "assets/Logos/unreel-app-icon-night.svg": {
+        "store": "blob",
+        "id": "448b67398b6dc7f5c3116248298b0dd9",
+        "bytes": 825,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/unreel-app-icon.svg": {
+        "store": "blob",
+        "id": "044cb3da924a07600a25f23abb5e6daa",
+        "bytes": 880,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/unreel-mark-ink.svg": {
+        "store": "blob",
+        "id": "de009252532d3020f4cfba32a62c25ab",
+        "bytes": 554,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/unreel-mark.svg": {
+        "store": "blob",
+        "id": "b28447e087d015677d205b18ec5d9fdf",
+        "bytes": 554,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/unreel-wordmark-ink.svg": {
+        "store": "blob",
+        "id": "865d261dc427bc84462ace0e020d8a17",
+        "bytes": 4115,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/unreel-wordmark.svg": {
+        "store": "blob",
+        "id": "3a5477d93e2bf6192a3cf225c12cdb88",
+        "bytes": 4115,
+        "type": "image/svg+xml"
+      },
+      "assets/Sample frames/dandelion.png": {
+        "store": "blob",
+        "id": "98939693865dc270229c0d9ddb897020",
+        "bytes": 383352,
+        "type": "image/png"
+      },
+      "assets/Sample frames/galaxy.png": {
+        "store": "blob",
+        "id": "dcf1da533ef95269f6ee868613724af7",
+        "bytes": 351064,
+        "type": "image/png"
+      },
+      "assets/Sample frames/lanterns.png": {
+        "store": "blob",
+        "id": "37fb3b93b40cb20f695a6b0dd5b6acdd",
+        "bytes": 347989,
+        "type": "image/png"
+      },
+      "assets/Sample frames/polaroid.png": {
+        "store": "blob",
+        "id": "0f6b76cb01aa92a6a02c358b7e832a46",
+        "bytes": 319780,
+        "type": "image/png"
+      },
+      "assets/Sample frames/toon.png": {
+        "store": "blob",
+        "id": "9a1c342be0e6677f54a1bc18e14ee9ed",
+        "bytes": 363976,
+        "type": "image/png"
+      },
+      "assets/Sample frames/whale.png": {
+        "store": "blob",
+        "id": "b3f7db04f93af21af0c9d8121a27d2dc",
+        "bytes": 333903,
+        "type": "image/png"
+      },
+      "assets/Screens/activity.png": {
+        "store": "blob",
+        "id": "24b82d7bf69b1fbbbb52f3bf26d2c930",
+        "bytes": 289575,
+        "type": "image/png"
+      },
+      "assets/Screens/dialog-confirm-delete.png": {
+        "store": "blob",
+        "id": "09bfdd928c380fdfedc973c3ce1b5d10",
+        "bytes": 624021,
+        "type": "image/png"
+      },
+      "assets/Screens/home-feed.png": {
+        "store": "blob",
+        "id": "3a4b50f3a45b7a21c53e5a48917dce5e",
+        "bytes": 1133026,
+        "type": "image/png"
+      },
+      "assets/Screens/paywall-unreel-plus.png": {
+        "store": "blob",
+        "id": "e16e72553b21bb926ad2258b1c4c357f",
+        "bytes": 367707,
+        "type": "image/png"
+      },
+      "assets/Screens/sheet-style-picker.png": {
+        "store": "blob",
+        "id": "84bde27049d7566d23c9fde2cdf9ad90",
+        "bytes": 660618,
+        "type": "image/png"
+      },
+      "assets/Screens/spells.png": {
+        "store": "blob",
+        "id": "60bd935276a009e196f33d582ac0d9f3",
+        "bytes": 1112716,
+        "type": "image/png"
+      },
+      "assets/Screens/unreel-generating.png": {
+        "store": "blob",
+        "id": "3e3d38aa346f01f82af8a0eddb61fa6c",
+        "bytes": 128759,
+        "type": "image/png"
+      },
+      "assets/Screens/unreel-screens-overview.png": {
+        "store": "blob",
+        "id": "b39ba3dea9d32ce28b32857dbf5f0fe5",
+        "bytes": 2243374,
+        "type": "image/png"
+      },
+      "assets/Screens/unreel.png": {
+        "store": "blob",
+        "id": "61529f4961f8c121c5699a2d3256f179",
+        "bytes": 518898,
+        "type": "image/png"
+      },
+      "assets/Screens/you-shared.png": {
+        "store": "blob",
+        "id": "e2829107e1c9d610d1d238b69c24ecb3",
+        "bytes": 1215520,
+        "type": "image/png"
+      },
+      "assets/Screens/you-unreleased.png": {
+        "store": "blob",
+        "id": "4a8d0ee5bc50f19082b81ea774f0135e",
+        "bytes": 458538,
+        "type": "image/png"
+      }
+    },
+    "blobBytesUsed": 11043408
+  }
+}

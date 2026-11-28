@@ -1,0 +1,87 @@
+name: unreel
+description: "Unreel - AI video app."
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.7.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State
+  flutter_riverpod: ^2.6.1
+
+  # Media
+  video_player: ^2.8.2
+  visibility_detector: ^0.4.0+2
+  cached_network_image: ^3.3.1
+  image_picker: ^1.1.2
+  image: ^4.8.0
+  gal: ^2.3.0
+  path_provider: ^2.1.4
+  http: ^1.2.2
+
+  # Platform
+  shared_preferences: ^2.2.2
+  share_plus: ^12.0.1
+  url_launcher: ^6.3.1
+  in_app_review: ^2.0.12
+  package_info_plus: ^9.0.1
+  firebase_core: ^4.0.0
+  firebase_auth: ^6.0.0
+  cloud_firestore: ^6.0.0
+  firebase_storage: ^13.0.0
+  cloud_functions: ^6.0.0
+  google_sign_in: ^7.2.0
+  sign_in_with_apple: ^8.2.0
+  crypto: ^3.0.8
+  flutter_svg: ^2.5.1
+
+  # Backend (Firebase), RevenueCat and ads are intentionally not included yet.
+  # Everything runs on the mock layer in lib/core/mock.
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/
+    - assets/icons/
+    - assets/onboarding/
+    - assets/create-prompts/
+    - assets/feature_tour/
+    - assets/brand/
+
+  # Unreel brand fonts: static instances cut from the kit's variable woff2
+  # (Branding/Unreel/fonts) with fontTools.varLib.instancer.
+  fonts:
+    - family: PhosphorRegular
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor-Fill.ttf
+    - family: PhosphorBold
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor-Bold.ttf
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-SemiBold.ttf
+          weight: 600
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/InstrumentSans-Bold.ttf
+          weight: 700

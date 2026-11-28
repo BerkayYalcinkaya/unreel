@@ -1,0 +1,269 @@
+rules_version = '2';
+
+// Unreel. Binding spec: docs/backend-contract.md
+// Coins, prices, post status, video URLs, live clips, notifications and all
+// counters are written only by Cloud Functions (Admin SDK bypasses rules).
+// Client-written timestamps (createdAt, joinedAt) must be serverTimestamp().
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function doc(p) {
+      return path('/databases/' + database + '/documents/' + p);
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Non-blank string of min..max characters.
+    function validText(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max && v.matches('(?s).*\\S.*');
+    }
+
+    function optionalString(d, key, max) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= max);
+    }
+
+    // ── users/{uid} ──────────────────────────────────────────────────────
+    match /users/{uid} {
+      // Server-owned keys: followersCount, followingCount, isSeed (contract)
+      // plus coins / unreelPlusUntil, which live in wallets/{uid}.
+      function serverKeys() {
+        return ['followersCount', 'followingCount', 'isSeed', 'coins', 'unreelPlusUntil'];
+      }
+
+      function zeroOrAbsent(d, key) {
+        return !(key in d) || d[key] == 0;
+      }
+
+      // username: 3–20 chars [a-z0-9._], usernameLower == username, and
+      // usernames/{usernameLower} maps to this uid after the batch.
+      function usernameValid(d) {
+        return !('username' in d) || (
+          d.username is string
+          && d.username.matches('^[a-z0-9._]{3,20}$')
+          && d.get('usernameLower', '') == d.username.lower()
+          && existsAfter(doc('usernames/' + d.usernameLower))
+          && getAfter(doc('usernames/' + d.usernameLower)).data.uid == uid
+        );
+      }
+
+      function profileValid(d) {
+        return optionalString(d, 'displayName', 60)
+          && optionalString(d, 'bio', 500)
+          && optionalString(d, 'photoURL', 2048)
+          && (!('profileSetupComplete' in d) || d.profileSetupComplete is bool)
+          && (!('blockedUsers' in d) || (d.blockedUsers is list && d.blockedUsers.size() <= 1000));
+      }
+
+      allow read: if signedIn();
+
+      allow create: if isUser(uid)
+        && !incoming().keys().hasAny(['isSeed', 'coins', 'unreelPlusUntil'])
+        && zeroOrAbsent(incoming(), 'followersCount')
+        && zeroOrAbsent(incoming(), 'followingCount')
+        && usernameValid(incoming())
+        && profileValid(incoming());
+
+      allow update: if isUser(uid)
+        && !changed().hasAny(serverKeys())
+        && (!changed().hasAny(['username', 'usernameLower']) || usernameValid(incoming()))
+        && profileValid(incoming());
+
+      allow delete: if false; // deleteMyAccount
+
+      // users/{uid}/following/{targetUid} → { createdAt }
+      match /following/{targetUid} {
+        allow read: if signedIn();
+        allow create: if isUser(uid)
+          && targetUid != uid
+          && incoming().keys().hasOnly(['createdAt'])
+          && incoming().createdAt == request.time
+          && exists(doc('users/' + targetUid));
+        allow delete: if isUser(uid);
+        allow update: if false;
+      }
+
+      // Mirror written by the follow trigger.
+      match /followers/{followerUid} {
+        allow read: if signedIn();
+        allow write: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if isUser(uid);
+        allow update: if isUser(uid)
+          && changed().hasOnly(['readAt'])
+          && incoming().readAt is timestamp;
+        allow create, delete: if false;
+      }
+    }
+
+    // ── usernames/{usernameLower} → { uid } ──────────────────────────────
+    match /usernames/{name} {
+      allow read: if signedIn();
+      // Create fails if the name is taken (an existing doc makes it an update).
+      allow create: if signedIn()
+        && name.matches('^[a-z0-9._]{3,20}$')
+        && incoming().keys().hasOnly(['uid', 'createdAt'])
+        && incoming().uid == request.auth.uid
+        && existsAfter(doc('users/' + request.auth.uid))
+        && getAfter(doc('users/' + request.auth.uid)).data.get('usernameLower', '') == name;
+      // Release only a name the profile no longer claims.
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && (!existsAfter(doc('users/' + request.auth.uid))
+            || getAfter(doc('users/' + request.auth.uid)).data.get('usernameLower', '') != name);
+      allow update: if false;
+    }
+
+    // ── wallets ──────────────────────────────────────────────────────────
+    match /wallets/{uid} {
+      allow read: if isUser(uid);
+      allow write: if false;
+
+      match /ledger/{entryId} {
+        allow read: if isUser(uid);
+        allow write: if false;
+      }
+    }
+
+    // ── posts ────────────────────────────────────────────────────────────
+    function postVisible(postId) {
+      return exists(doc('posts/' + postId))
+        && (get(doc('posts/' + postId)).data.isPublished == true
+            || get(doc('posts/' + postId)).data.uid == request.auth.uid);
+    }
+
+    match /posts/{postId} {
+      function isOwner() {
+        return signedIn() && resource.data.uid == request.auth.uid;
+      }
+
+      function editValid(d) {
+        return d.get('description', '') is string
+          && d.get('description', '').size() <= 2200
+          && d.get('hashtags', []) is list
+          && d.get('hashtags', []).size() <= 30
+          && d.get('isPublished', false) is bool
+          && d.get('visibility', 'public') == 'public'
+          && (d.get('publishedAt', null) == null || d.publishedAt is timestamp);
+      }
+
+      allow read: if signedIn()
+        && (resource.data.isPublished == true || resource.data.uid == request.auth.uid);
+      allow create: if false; // generation callables
+      allow update: if isOwner()
+        && changed().hasOnly(['description', 'hashtags', 'isPublished', 'visibility', 'publishedAt'])
+        && editValid(incoming())
+        // Only a finished video can go public.
+        && (incoming().get('isPublished', false) != true || resource.data.status == 'ready');
+      allow delete: if isOwner();
+
+      match /likes/{uid} {
+        allow read: if signedIn();
+        allow create: if isUser(uid)
+          && incoming().keys().hasOnly(['createdAt'])
+          && incoming().createdAt == request.time
+          && postVisible(postId);
+        allow delete: if isUser(uid);
+        allow update: if false;
+      }
+
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && incoming().keys().hasOnly(['uid', 'text', 'createdAt'])
+          && incoming().uid == request.auth.uid
+          && validText(incoming().text, 1, 500)
+          && incoming().createdAt == request.time
+          && postVisible(postId);
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow update: if false;
+      }
+    }
+
+    // ── reports (create only) ────────────────────────────────────────────
+    match /reports/{reportId} {
+      function target(d, key) {
+        return d.get(key, null) == null || (d[key] is string && d[key].size() <= 128);
+      }
+
+      allow create: if signedIn()
+        && incoming().keys().hasOnly(['reporterId', 'targetPostId', 'targetUserId', 'reason', 'createdAt', 'status'])
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && validText(incoming().get('reason', ''), 1, 1000)
+        && target(incoming(), 'targetPostId')
+        && target(incoming(), 'targetUserId')
+        && (incoming().get('targetPostId', null) != null || incoming().get('targetUserId', null) != null);
+      allow read, update, delete: if false;
+    }
+
+    // ── spells (seed script / admin only) ────────────────────────────────
+    match /spellCategories/{categoryId} {
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /cards/{cardId} {
+        allow read: if signedIn();
+        allow write: if false;
+      }
+    }
+
+    // ── testers (mock purchase allowlist; Admin SDK / console only) ───────
+    match /testers/{uid} {
+      allow read, write: if false;
+    }
+
+    // ── lives ────────────────────────────────────────────────────────────
+    match /lives/{liveId} {
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /clips/{slot} {
+        allow read: if signedIn();
+        allow write: if false;
+      }
+
+      // Clients post free chat only; paid prompts go through sendLivePrompt.
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && incoming().keys().hasOnly(['uid', 'text', 'kind', 'coins', 'createdAt'])
+          && incoming().uid == request.auth.uid
+          && incoming().kind == 'chat'
+          && incoming().coins == 0
+          && validText(incoming().text, 1, 200)
+          && incoming().createdAt == request.time
+          && exists(doc('lives/' + liveId))
+          && get(doc('lives/' + liveId)).data.status != 'ended';
+        allow update, delete: if false;
+      }
+
+      match /viewers/{uid} {
+        allow read: if signedIn();
+        allow create, update: if isUser(uid)
+          && incoming().keys().hasOnly(['joinedAt'])
+          && incoming().joinedAt == request.time
+          && exists(doc('lives/' + liveId));
+        allow delete: if isUser(uid);
+      }
+    }
+
+    // Everything else (functionEvents, …) is closed by default.
+  }
+}

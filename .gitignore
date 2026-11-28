@@ -1,0 +1,72 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Firebase (Cloud Functions build output, local emulator data, CLI logs)
+/functions/node_modules/
+/functions/lib/
+/.emulator-data/
+firebase-debug.log
+firestore-debug.log
+storage-debug.log
+ui-debug.log
+
+# Private / local-only (never commit)
+CLAUDE.md
+.claude/
+dev_login.json
+*.dev.json
+.env.*.local
+functions/.secret.local
+functions/.env.local
+*.p8
+*.p12
+*.mobileprovision
+**/GoogleService-Info.plist
+service-account*.json
+*-adminsdk-*.json
+
+# Local build defines (Firebase iOS API key, dev login). Never commit.
+env.json
