@@ -99,15 +99,15 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (!mounted || _isGenerationResultDialogOpen) return;
 
     if (event.isSuccess) {
+      // Take the user straight to the new reel in You > Unreleased: close
+      // anything pushed on top of the tabs (sheets, live, settings) first.
+      Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+      _handleTabChange(4);
+      ProfileTabController().openDrafts();
       showToast(
         context,
         'Poof. Your reel is ready.',
         detail: 'Release it when you like.',
-        actionLabel: 'View',
-        onAction: () {
-          _handleTabChange(4);
-          ProfileTabController().openDrafts();
-        },
       );
       _isGenerationResultDialogOpen = true;
       await Future<void>.delayed(const Duration(seconds: 4));
