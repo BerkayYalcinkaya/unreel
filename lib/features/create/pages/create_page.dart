@@ -185,31 +185,34 @@ class _CreatePageState extends ConsumerState<CreatePage> {
     );
   }
 
+  /// Coins and Unreel+ centered at the top (product owner: no title and no
+  /// back arrow here; iOS swipe-back still closes a pushed Unreel screen).
   Widget _buildHeader(int? coins) {
-    final canPop = Navigator.canPop(context);
-
-    return ScreenHeader(
-      title: 'Unreel',
-      leading: canPop
-          ? UnreelIconButton(
-              icon: PhosphorIconsRegular.caretLeft,
-              semanticLabel: 'Back',
-              onPressed: () => Navigator.of(context).pop(),
-            )
-          : null,
-      actions: [
-        CoinBalance(
-          coins: coins,
-          showAdd: true,
-          onTap: () {
-            dismissKeyboard(context);
-            openCoinsOrPaywall(context, isPlus: _isPlus);
-          },
-        ),
-        // Members don't need the upsell; their coin "+" opens the shop.
-        if (!ref.watch(isProProvider))
-          UnreelPlusBadge(onTap: _onPlusBadgeTap),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.edge,
+        AppSpace.s3,
+        AppSpace.edge,
+        AppSpace.s2,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CoinBalance(
+            coins: coins,
+            showAdd: true,
+            onTap: () {
+              dismissKeyboard(context);
+              openCoinsOrPaywall(context, isPlus: _isPlus);
+            },
+          ),
+          // Members don't need the upsell; their coin "+" opens the shop.
+          if (!ref.watch(isProProvider)) ...[
+            const SizedBox(width: AppSpace.s2),
+            UnreelPlusBadge(onTap: _onPlusBadgeTap),
+          ],
+        ],
+      ),
     );
   }
 
