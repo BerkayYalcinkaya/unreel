@@ -131,23 +131,29 @@ class _CreatePageState extends ConsumerState<CreatePage> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpace.edge,
                       ),
-                      child: Wrap(
-                        spacing: AppSpace.s2,
-                        runSpacing: AppSpace.s2,
+                      // Style and Model share the row equally.
+                      child: Row(
                         children: [
-                          UnreelChip(
-                            label: isNoStyle(_selectedStyle)
-                                ? 'Style'
-                                : 'Style: ${styleLabel(_selectedStyle)}',
-                            icon: PhosphorIconsRegular.palette,
-                            caret: true,
-                            onTap: _openStylePicker,
+                          Expanded(
+                            child: UnreelChip(
+                              label: isNoStyle(_selectedStyle)
+                                  ? 'Style'
+                                  : 'Style: ${styleLabel(_selectedStyle)}',
+                              icon: PhosphorIconsRegular.palette,
+                              caret: true,
+                              fill: true,
+                              onTap: _openStylePicker,
+                            ),
                           ),
-                          UnreelChip(
-                            label: 'Model: ${_selectedModel.name}',
-                            icon: PhosphorIconsRegular.filmStrip,
-                            caret: true,
-                            onTap: _openModelPicker,
+                          const SizedBox(width: AppSpace.s2),
+                          Expanded(
+                            child: UnreelChip(
+                              label: 'Model: ${_selectedModel.name}',
+                              icon: PhosphorIconsRegular.filmStrip,
+                              caret: true,
+                              fill: true,
+                              onTap: _openModelPicker,
+                            ),
                           ),
                         ],
                       ),

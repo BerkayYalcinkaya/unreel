@@ -30,6 +30,7 @@ class UnreelChip extends StatelessWidget {
     this.icon,
     this.variant = UnreelChipVariant.normal,
     this.caret = false,
+    this.fill = false,
     this.inSheet = false,
   });
 
@@ -40,6 +41,10 @@ class UnreelChip extends StatelessWidget {
 
   /// Shows a text-3 caret when the chip opens a sheet (Style: Cinematic).
   final bool caret;
+
+  /// Stretches to the width it is given and centers its content (equal
+  /// chips side by side, e.g. Style and Model).
+  final bool fill;
   final bool inSheet;
 
   bool get _isTag =>
@@ -89,7 +94,8 @@ class UnreelChip extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           );
           return Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
                 Icon(icon, size: iconSize, color: fg),
