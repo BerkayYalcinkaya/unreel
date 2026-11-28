@@ -244,6 +244,15 @@ class _LiveStreamPageState extends ConsumerState<LiveStreamPage>
             LiveClipPlayer(
               videoUrl: clip?.videoUrl,
               thumbnailUrl: clip?.thumbnailUrl,
+              // Preload the next slot's clip for a seamless cut.
+              nextVideoUrl:
+                  live
+                      .clipAt(
+                        _now.add(
+                          const Duration(seconds: AppConstants.liveClipSeconds),
+                        ),
+                      )
+                      ?.videoUrl,
               playing: isLive,
               muted: !live.model.hasAudio,
             ),
@@ -276,16 +285,14 @@ class _LiveStreamPageState extends ConsumerState<LiveStreamPage>
                     ),
                     AnimatedSwitcher(
                       duration: AppDuration.micro,
-                      child: _immersive
-                          ? _showChatPill(live)
-                          : Column(
-                              key: const ValueKey('composer'),
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _modeSwitch(live),
-                                _inputBar(live),
-                              ],
-                            ),
+                      child:
+                          _immersive
+                              ? _showChatPill(live)
+                              : Column(
+                                key: const ValueKey('composer'),
+                                mainAxisSize: MainAxisSize.min,
+                                children: [_modeSwitch(live), _inputBar(live)],
+                              ),
                     ),
                   ] else
                     const Spacer(),
@@ -655,9 +662,10 @@ class _LiveStreamPageState extends ConsumerState<LiveStreamPage>
           semanticLabel: 'Show chat',
           child: LivePill(
             icon: PhosphorIconsFill.chatCircle,
-            label: live.comments.isEmpty
-                ? 'Show chat'
-                : 'Show chat · ${live.comments.length}',
+            label:
+                live.comments.isEmpty
+                    ? 'Show chat'
+                    : 'Show chat · ${live.comments.length}',
           ),
         ),
       ),

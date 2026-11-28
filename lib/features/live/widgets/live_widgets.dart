@@ -143,6 +143,10 @@ class LiveTag extends StatelessWidget {
 class LiveClipPlayer extends StatefulWidget {
   final String? videoUrl;
   final String? thumbnailUrl;
+
+  /// The clip that plays next. It is loaded in the background so the cut at
+  /// the slot boundary is instant instead of waiting on the network.
+  final String? nextVideoUrl;
   final bool playing;
   final bool muted;
 
@@ -150,6 +154,7 @@ class LiveClipPlayer extends StatefulWidget {
     super.key,
     required this.videoUrl,
     this.thumbnailUrl,
+    this.nextVideoUrl,
     this.playing = true,
     this.muted = true,
   });
@@ -158,45 +163,90 @@ class LiveClipPlayer extends StatefulWidget {
   State<LiveClipPlayer> createState() => _LiveClipPlayerState();
 }
 
+/// Keeps at most the current and the next clip initialized. A clip is shown
+/// only once it is ready (the previous one keeps playing until then), and a
+/// controller is disposed only after the frame that stopped drawing it.
 class _LiveClipPlayerState extends State<LiveClipPlayer> {
-  VideoPlayerController? _controller;
-  String? _loadedUrl;
+  final Map<String, VideoPlayerController> _pool = {};
+  final Set<String> _loading = {};
+  String? _currentUrl;
+
+  VideoPlayerController? get _controller =>
+      _currentUrl == null ? null : _pool[_currentUrl];
 
   @override
   void initState() {
     super.initState();
-    _load(widget.videoUrl);
+    _sync();
   }
 
   @override
   void didUpdateWidget(LiveClipPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.videoUrl != _loadedUrl) {
-      _load(widget.videoUrl);
-    } else {
+    _sync();
+  }
+
+  void _sync() {
+    _ensure(widget.videoUrl);
+    _ensure(widget.nextVideoUrl);
+    final want = widget.videoUrl;
+    if (want != null &&
+        want != _currentUrl &&
+        _pool[want]?.value.isInitialized == true) {
+      _show(want);
+    }
+    _applyState();
+  }
+
+  Future<void> _ensure(String? url) async {
+    if (url == null || url.isEmpty) return;
+    if (_pool.containsKey(url) || _loading.contains(url)) return;
+    _loading.add(url);
+    final c = videoControllerFor(url);
+    try {
+      await c.initialize();
+      await c.setLooping(true);
+      await c.setVolume(0);
+    } catch (_) {
+      _loading.remove(url);
+      await c.dispose();
+      return;
+    }
+    _loading.remove(url);
+    if (!mounted) {
+      await c.dispose();
+      return;
+    }
+    _pool[url] = c;
+    // The live may have moved on while this was loading.
+    if (url == widget.videoUrl && url != _currentUrl) {
+      _show(url);
       _applyState();
+    } else {
+      _prune();
     }
   }
 
-  Future<void> _load(String? url) async {
-    _loadedUrl = url;
-    if (url == null || url.isEmpty) return;
-    final next = videoControllerFor(url);
-    try {
-      await next.initialize();
-      await next.setLooping(true);
-    } catch (_) {
-      next.dispose();
-      return;
-    }
-    if (!mounted || _loadedUrl != url) {
-      next.dispose();
-      return;
-    }
-    final old = _controller;
-    setState(() => _controller = next);
-    _applyState();
-    old?.dispose();
+  void _show(String url) {
+    final previous = _controller;
+    final next = _pool[url]!;
+    next.seekTo(Duration.zero);
+    setState(() => _currentUrl = url);
+    previous?.pause();
+    _prune();
+  }
+
+  /// Disposes clips that are neither current nor next, after this frame.
+  void _prune() {
+    final keep = {_currentUrl, widget.videoUrl, widget.nextVideoUrl};
+    final stale = _pool.keys.where((u) => !keep.contains(u)).toList();
+    if (stale.isEmpty) return;
+    final controllers = [for (final u in stale) _pool.remove(u)!];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in controllers) {
+        c.dispose();
+      }
+    });
   }
 
   void _applyState() {
@@ -212,7 +262,10 @@ class _LiveClipPlayerState extends State<LiveClipPlayer> {
 
   @override
   void dispose() {
-    _controller?.dispose();
+    for (final c in _pool.values) {
+      c.dispose();
+    }
+    _pool.clear();
     super.dispose();
   }
 
@@ -220,44 +273,34 @@ class _LiveClipPlayerState extends State<LiveClipPlayer> {
   Widget build(BuildContext context) {
     final c = _controller;
     final thumb = widget.thumbnailUrl;
+    final ready = c != null && c.value.isInitialized;
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (thumb != null)
-          MediaImage(
-            imageUrl: thumb,
+        if (!ready)
+          thumb != null
+              ? MediaImage(
+                imageUrl: thumb,
+                fit: BoxFit.cover,
+                placeholder:
+                    (_, __) => const ColoredBox(color: AppColors.surface1),
+                errorWidget:
+                    (_, __, ___) => const ColoredBox(color: AppColors.surface1),
+              )
+              : const SkeletonBox(radius: 0, color: AppColors.surface1),
+        if (ready)
+          // A straight cut between clips, like a broadcast: the next clip is
+          // already initialized, so there is no gap to hide.
+          FittedBox(
+            key: ValueKey(_currentUrl),
             fit: BoxFit.cover,
-            placeholder: (_, __) => const ColoredBox(color: AppColors.surface1),
-            errorWidget:
-                (_, __, ___) => const ColoredBox(color: AppColors.surface1),
-          )
-        else
-          const SkeletonBox(radius: 0, color: AppColors.surface1),
-        AnimatedSwitcher(
-          duration: AppDuration.base,
-          switchInCurve: AppCurves.float,
-          switchOutCurve: AppCurves.exit,
-          // Default layout is a loose Stack; expand so the video covers the
-          // whole screen instead of a centred strip.
-          layoutBuilder:
-              (current, previous) => Stack(
-                fit: StackFit.expand,
-                children: [...previous, if (current != null) current],
-              ),
-          child:
-              c != null && c.value.isInitialized
-                  ? FittedBox(
-                    key: ValueKey(_loadedUrl),
-                    fit: BoxFit.cover,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(
-                      width: c.value.size.width,
-                      height: c.value.size.height,
-                      child: VideoPlayer(c),
-                    ),
-                  )
-                  : const SizedBox.shrink(),
-        ),
+            clipBehavior: Clip.hardEdge,
+            child: SizedBox(
+              width: c.value.size.width,
+              height: c.value.size.height,
+              child: VideoPlayer(c),
+            ),
+          ),
       ],
     );
   }

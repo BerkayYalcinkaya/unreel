@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:unreel/core/theme/phosphor_icons.dart';
 
+import '../../../core/config/app_constants.dart';
 import '../../../core/models/live_stream_model.dart';
 import '../../../core/models/user_model.dart';
 import '../../../core/widgets/kit.dart';
@@ -50,7 +51,8 @@ class _LiveFeedItemState extends State<LiveFeedItem> {
       setState(() => _live = l);
       if (_host == null || hadHost != l?.hostUid) _loadHost();
     });
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+    // Half-second ticks so the cut to the next clip lands on the slot edge.
+    _clock = Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (mounted && widget.isActive) setState(() => _now = DateTime.now());
     });
   }
@@ -102,6 +104,18 @@ class _LiveFeedItemState extends State<LiveFeedItem> {
           LiveClipPlayer(
             videoUrl: clip?.videoUrl,
             thumbnailUrl: clip?.thumbnailUrl,
+            nextVideoUrl:
+                widget.isActive
+                    ? live
+                        .clipAt(
+                          now.add(
+                            const Duration(
+                              seconds: AppConstants.liveClipSeconds,
+                            ),
+                          ),
+                        )
+                        ?.videoUrl
+                    : null,
             playing: widget.isActive && !_covered && isLive,
             muted: true,
           ),
