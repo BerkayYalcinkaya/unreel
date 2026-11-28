@@ -185,8 +185,9 @@ class _CreatePageState extends ConsumerState<CreatePage> {
     );
   }
 
-  /// Coins and Unreel+ centered at the top (product owner: no title and no
-  /// back arrow here; iOS swipe-back still closes a pushed Unreel screen).
+  /// Unreel+ on the far left, coins on the far right (product owner: no
+  /// title and no back arrow here; iOS swipe-back still closes a pushed
+  /// Unreel screen). Members have no Unreel+ pill, so only the coins show.
   Widget _buildHeader(int? coins) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -196,8 +197,10 @@ class _CreatePageState extends ConsumerState<CreatePage> {
         AppSpace.s2,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          if (!ref.watch(isProProvider))
+            UnreelPlusBadge(onTap: _onPlusBadgeTap),
+          const Spacer(),
           CoinBalance(
             coins: coins,
             showAdd: true,
@@ -206,11 +209,6 @@ class _CreatePageState extends ConsumerState<CreatePage> {
               openCoinsOrPaywall(context, isPlus: _isPlus);
             },
           ),
-          // Members don't need the upsell; their coin "+" opens the shop.
-          if (!ref.watch(isProProvider)) ...[
-            const SizedBox(width: AppSpace.s2),
-            UnreelPlusBadge(onTap: _onPlusBadgeTap),
-          ],
         ],
       ),
     );
