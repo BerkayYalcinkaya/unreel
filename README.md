@@ -37,9 +37,3 @@ iOS app ──► Firebase (Auth, Firestore, Storage)
 ```
 
 The server charges coins (fal's price, no margin) before each video. Details: [`docs/backend-contract.md`](docs/backend-contract.md).
-
-## More
-
-- Run everything offline with the Firebase emulators and a fake fal: [`functions/README.md`](functions/README.md)
-- Deploy your own backend: [`functions/README.md`](functions/README.md)
-- Tests: `cd functions && npm test`
