@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/models/user_model.dart';
 import '../features/profile/data/user_repository.dart';
-import '../features/auth/pages/community_guidelines_page.dart';
 import '../features/auth/pages/feature_tour_page.dart';
 import '../features/auth/pages/invite_friends_page.dart';
 import '../features/auth/pages/onboarding_page.dart';
@@ -27,7 +26,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
   bool _onboardingSeen = false;
   bool _inviteFriendsSeen = false;
   bool _featureTourSeen = false;
-  bool _termsAccepted = false;
   final _userRepository = UserRepository();
 
   @override
@@ -43,7 +41,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
     _inviteFriendsSeen = prefs.getBool('invite_friends_seen') ?? false;
     _featureTourSeen = prefs.getBool('feature_tour_seen') ?? false;
-    _termsAccepted = prefs.getBool('terms_accepted_v1') ?? false;
 
     // Mevcut kullanıcı yeni cihazda giriş yaptıysa tur flagleri SharedPrefs'te yoktur.
     // username set ise kullanıcı daha önce setup'ı tamamlamış → turları tekrar gösterme.
@@ -126,15 +123,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
                   final prefs = await SharedPreferences.getInstance();
                   await prefs.setBool('feature_tour_seen', true);
                   if (mounted) setState(() => _featureTourSeen = true);
-                },
-              );
-            }
-            if (!_termsAccepted) {
-              return CommunityGuidelinesPage(
-                onAccept: () async {
-                  final prefs = await SharedPreferences.getInstance();
-                  await prefs.setBool('terms_accepted_v1', true);
-                  if (mounted) setState(() => _termsAccepted = true);
                 },
               );
             }
