@@ -197,12 +197,15 @@ class _CreatePageState extends ConsumerState<CreatePage> {
       actions: [
         CoinBalance(
           coins: coins,
+          showAdd: true,
           onTap: () {
             dismissKeyboard(context);
             openCoinsOrPaywall(context, isPlus: _isPlus);
           },
         ),
-        UnreelPlusBadge(onTap: _onPlusBadgeTap),
+        // Members don't need the upsell; their coin "+" opens the shop.
+        if (!ref.watch(isProProvider))
+          UnreelPlusBadge(onTap: _onPlusBadgeTap),
       ],
     );
   }

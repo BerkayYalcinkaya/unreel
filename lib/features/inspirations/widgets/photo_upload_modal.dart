@@ -65,9 +65,7 @@ class _PhotoUploadModalState extends ConsumerState<PhotoUploadModal> {
     // Spells are coin-only now: no Unreel+ requirement to pick a photo.
     try {
       if (source == ImageSource.camera) {
-        final isAvailable = _picker.supportsImageSource(
-          ImageSource.camera,
-        );
+        final isAvailable = _picker.supportsImageSource(ImageSource.camera);
         if (!isAvailable) {
           if (mounted) {
             showToast(
@@ -129,9 +127,10 @@ class _PhotoUploadModalState extends ConsumerState<PhotoUploadModal> {
     }
 
     // Match the server's direct-photo and edited-photo prices.
-    final requiredCoins = widget.card.nanobananaPrompt.trim().isEmpty
-        ? AppConstants.inspirationVideoCredits
-        : AppConstants.inspirationEditedVideoCredits;
+    final requiredCoins =
+        widget.card.nanobananaPrompt.trim().isEmpty
+            ? AppConstants.inspirationVideoCredits
+            : AppConstants.inspirationEditedVideoCredits;
     final coins = await ref.read(coinBalanceProvider.future);
     if (!mounted) return;
     if (coins < requiredCoins) {
@@ -213,9 +212,10 @@ class _PhotoUploadModalState extends ConsumerState<PhotoUploadModal> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final hasPhoto = _selectedImage != null;
-    final requiredCoins = widget.card.nanobananaPrompt.trim().isEmpty
-        ? AppConstants.inspirationVideoCredits
-        : AppConstants.inspirationEditedVideoCredits;
+    final requiredCoins =
+        widget.card.nanobananaPrompt.trim().isEmpty
+            ? AppConstants.inspirationVideoCredits
+            : AppConstants.inspirationEditedVideoCredits;
 
     return UnreelSheet(
       title: 'Pick a photo',
@@ -326,15 +326,16 @@ class _SpellSummary extends StatelessWidget {
             child: SizedBox(
               width: 56,
               height: 76,
-              child: videoUrl != null
-                  ? _PreviewVideo(
-                      videoUrl: videoUrl!,
-                      thumbnailUrl: thumbnailUrl,
-                      existingController: existingController,
-                    )
-                  : thumbnailUrl != null
-                  ? MediaImage(imageUrl: thumbnailUrl!, fit: BoxFit.cover)
-                  : const ColoredBox(color: AppColors.surface2),
+              child:
+                  videoUrl != null
+                      ? _PreviewVideo(
+                        videoUrl: videoUrl!,
+                        thumbnailUrl: thumbnailUrl,
+                        existingController: existingController,
+                      )
+                      : thumbnailUrl != null
+                      ? MediaImage(imageUrl: thumbnailUrl!, fit: BoxFit.cover)
+                      : const ColoredBox(color: AppColors.surface2),
             ),
           ),
           const SizedBox(width: AppSpace.s3),

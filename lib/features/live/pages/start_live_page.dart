@@ -132,6 +132,7 @@ class _StartLivePageState extends ConsumerState<StartLivePage> {
                 actions: [
                   CoinBalance(
                     coins: coins,
+                    showAdd: true,
                     onTap: () => openCoinsOrPaywall(context, isPlus: isPlus),
                   ),
                 ],

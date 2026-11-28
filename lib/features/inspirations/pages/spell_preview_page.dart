@@ -118,13 +118,14 @@ class _SpellPreviewPageState extends ConsumerState<SpellPreviewPage> {
 
     final started = await showUnreelSheet<bool>(
       context: context,
-      builder: (_) => PhotoUploadModal(
-        card: widget.card,
-        categoryId: widget.categoryId,
-        videoUrl: _videoUrl,
-        thumbnailUrl: _thumbUrl,
-        existingController: _controller,
-      ),
+      builder:
+          (_) => PhotoUploadModal(
+            card: widget.card,
+            categoryId: widget.categoryId,
+            videoUrl: _videoUrl,
+            thumbnailUrl: _thumbUrl,
+            existingController: _controller,
+          ),
     );
     if (started == true && mounted) Navigator.of(context).maybePop();
   }
@@ -144,9 +145,10 @@ class _SpellPreviewPageState extends ConsumerState<SpellPreviewPage> {
             MediaImage(
               imageUrl: _thumbUrl!,
               fit: BoxFit.cover,
-              placeholder: (_, __) => const ColoredBox(color: AppColors.surface1),
-              errorWidget: (_, __, ___) =>
-                  const ColoredBox(color: AppColors.surface1),
+              placeholder:
+                  (_, __) => const ColoredBox(color: AppColors.surface1),
+              errorWidget:
+                  (_, __, ___) => const ColoredBox(color: AppColors.surface1),
             )
           else
             const ColoredBox(color: AppColors.surface1),
@@ -154,17 +156,18 @@ class _SpellPreviewPageState extends ConsumerState<SpellPreviewPage> {
             opacity: showVideo ? 1 : 0,
             duration: AppDuration.float,
             curve: AppCurves.float,
-            child: showVideo
-                ? FittedBox(
-                    fit: BoxFit.cover,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(
-                      width: controller.value.size.width,
-                      height: controller.value.size.height,
-                      child: VideoPlayer(controller),
-                    ),
-                  )
-                : const SizedBox.shrink(),
+            child:
+                showVideo
+                    ? FittedBox(
+                      fit: BoxFit.cover,
+                      clipBehavior: Clip.hardEdge,
+                      child: SizedBox(
+                        width: controller.value.size.width,
+                        height: controller.value.size.height,
+                        child: VideoPlayer(controller),
+                      ),
+                    )
+                    : const SizedBox.shrink(),
           ),
           // Top scrim + close.
           Positioned(
@@ -200,7 +203,8 @@ class _SpellPreviewPageState extends ConsumerState<SpellPreviewPage> {
           Positioned(
             left: AppSpace.edge,
             right: AppSpace.edge,
-            bottom: (padding.bottom > 0 ? padding.bottom : AppSpace.s4) +
+            bottom:
+                (padding.bottom > 0 ? padding.bottom : AppSpace.s4) +
                 AppSpace.s2,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

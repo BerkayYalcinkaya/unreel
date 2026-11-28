@@ -3,15 +3,16 @@ import 'package:flutter/material.dart';
 import '../../../core/services/purchases_service.dart';
 import '../../../core/widgets/toast.dart';
 import '../../../core/widgets/unreel_format.dart';
-import '../../../core/widgets/unreel_sheet.dart';
 import '../pages/coin_shop_page.dart';
 
-/// Opens the coin shop as a kit BottomSheet. Use this everywhere instead of
-/// pushing [CoinShopPage] as a route.
+/// Opens the coin shop full screen (product owner: no bottom sheet). Use
+/// this everywhere instead of pushing [CoinShopPage] yourself.
 Future<void> openCoinShop(BuildContext context) {
-  return showUnreelSheet<void>(
-    context: context,
-    builder: (_) => const CoinShopPage(),
+  return Navigator.of(context, rootNavigator: true).push<void>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => const CoinShopPage(),
+    ),
   );
 }
 

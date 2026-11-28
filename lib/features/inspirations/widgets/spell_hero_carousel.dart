@@ -123,21 +123,22 @@ class _SpellHeroCarouselState extends State<SpellHeroCarousel> {
                   allowImplicitScrolling: true,
                   itemCount: _count,
                   onPageChanged: (i) => _index.value = i,
-                  itemBuilder: (context, i) => Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.edge,
-                    ),
-                    child: _HeroSlide(
-                      key: ValueKey(widget.categories[i].id),
-                      index: i,
-                      currentIndex: _index,
-                      category: widget.categories[i],
-                      stream: widget.latestCardFor(widget.categories[i].id),
-                      onCardTap: widget.onCardTap,
-                      onControllerReady: widget.onControllerReady,
-                      onControllerDisposed: widget.onControllerDisposed,
-                    ),
-                  ),
+                  itemBuilder:
+                      (context, i) => Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.edge,
+                        ),
+                        child: _HeroSlide(
+                          key: ValueKey(widget.categories[i].id),
+                          index: i,
+                          currentIndex: _index,
+                          category: widget.categories[i],
+                          stream: widget.latestCardFor(widget.categories[i].id),
+                          onCardTap: widget.onCardTap,
+                          onControllerReady: widget.onControllerReady,
+                          onControllerDisposed: widget.onControllerDisposed,
+                        ),
+                      ),
                 ),
               ),
             ),
@@ -145,10 +146,9 @@ class _SpellHeroCarouselState extends State<SpellHeroCarousel> {
               const SizedBox(height: AppSpace.s3),
               ValueListenableBuilder<int>(
                 valueListenable: _index,
-                builder: (context, current, _) => _Dots(
-                  count: _count,
-                  current: current,
-                ),
+                builder:
+                    (context, current, _) =>
+                        _Dots(count: _count, current: current),
               ),
             ],
           ],
@@ -188,14 +188,15 @@ class _HeroSlide extends StatelessWidget {
         if (card == null) return const SkeletonBox();
         return ValueListenableBuilder<int>(
           valueListenable: currentIndex,
-          builder: (context, current, _) => SpellHeroCard(
-            card: card,
-            eyebrow: category.title,
-            active: current == index,
-            onTap: () => onCardTap(card, category),
-            onControllerReady: onControllerReady,
-            onControllerDisposed: onControllerDisposed,
-          ),
+          builder:
+              (context, current, _) => SpellHeroCard(
+                card: card,
+                eyebrow: category.title,
+                active: current == index,
+                onTap: () => onCardTap(card, category),
+                onControllerReady: onControllerReady,
+                onControllerDisposed: onControllerDisposed,
+              ),
         );
       },
     );

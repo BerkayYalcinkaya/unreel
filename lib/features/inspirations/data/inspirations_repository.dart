@@ -13,13 +13,17 @@ class InspirationsRepository {
       .orderBy('order')
       .snapshots()
       .map(
-        (s) => s.docs
-            .map(
-              (d) => InspirationCategory.fromMap(d.id, Backend.plain(d.data())),
-            )
-            // `isActive` may be missing on older docs: treat as active.
-            .where((c) => c.isActive)
-            .toList(),
+        (s) =>
+            s.docs
+                .map(
+                  (d) => InspirationCategory.fromMap(
+                    d.id,
+                    Backend.plain(d.data()),
+                  ),
+                )
+                // `isActive` may be missing on older docs: treat as active.
+                .where((c) => c.isActive)
+                .toList(),
       );
 
   Stream<List<InspirationCard>> streamCards(String categoryId) => _categories
@@ -28,10 +32,13 @@ class InspirationsRepository {
       .orderBy('order')
       .snapshots()
       .map(
-        (s) => s.docs
-            .map((d) => InspirationCard.fromMap(d.id, Backend.plain(d.data())))
-            .where((c) => c.isActive)
-            .toList(),
+        (s) =>
+            s.docs
+                .map(
+                  (d) => InspirationCard.fromMap(d.id, Backend.plain(d.data())),
+                )
+                .where((c) => c.isActive)
+                .toList(),
       );
 
   Stream<InspirationCard?> streamLatestCard(String categoryId) => _categories

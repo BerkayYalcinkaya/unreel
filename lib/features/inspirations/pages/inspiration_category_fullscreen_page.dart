@@ -26,8 +26,8 @@ class _InspirationCategoryFullscreenPageState
   final InspirationsRepository _repository = InspirationsRepository();
   final GenerationJobManager _generationManager = GenerationJobManager();
   final Map<String, VideoPlayerController> _controllerRegistry = {};
-  late final Stream<List<InspirationCard>> _cardsStream =
-      _repository.streamCards(widget.category.id);
+  late final Stream<List<InspirationCard>> _cardsStream = _repository
+      .streamCards(widget.category.id);
 
   void _registerController(String url, VideoPlayerController ctrl) {
     _controllerRegistry[url] = ctrl;
@@ -51,12 +51,13 @@ class _InspirationCategoryFullscreenPageState
         videoUrl != null ? _controllerRegistry[videoUrl] : null;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SpellPreviewPage(
-          card: card,
-          categoryId: widget.category.id,
-          categoryTitle: widget.category.title,
-          existingController: existingController,
-        ),
+        builder:
+            (_) => SpellPreviewPage(
+              card: card,
+              categoryId: widget.category.id,
+              categoryTitle: widget.category.title,
+              existingController: existingController,
+            ),
       ),
     );
   }
@@ -114,15 +115,15 @@ class _InspirationCategoryFullscreenPageState
                       AppSpace.edge,
                       bottomInset + AppSpace.s6,
                     ),
-                    physics: waiting
-                        ? const NeverScrollableScrollPhysics()
-                        : null,
+                    physics:
+                        waiting ? const NeverScrollableScrollPhysics() : null,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           crossAxisSpacing: AppSpace.s3,
                           mainAxisSpacing: AppSpace.s3,
-                          childAspectRatio: 132 / 176,
+                          childAspectRatio:
+                              SpellRowCard.rowWidth / SpellRowCard.rowHeight,
                         ),
                     itemCount: waiting ? 4 : cards.length,
                     itemBuilder: (context, index) {

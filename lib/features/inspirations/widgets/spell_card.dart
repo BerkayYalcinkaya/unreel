@@ -44,16 +44,17 @@ class SpellMedia extends StatelessWidget {
     final videoUrl = getPreviewVideoUrl(card);
     final thumbUrl = isVideoUrl(card.thumbnailUrl) ? null : card.thumbnailUrl;
 
-    final Widget still = thumbUrl != null
-        ? MediaImage(
-            imageUrl: thumbUrl,
-            fit: BoxFit.cover,
-            alignment: alignment,
-            placeholder: (_, __) => const SkeletonBox(radius: 0),
-            errorWidget: (_, __, ___) =>
-                const ColoredBox(color: AppColors.surface1),
-          )
-        : const SkeletonBox(radius: 0);
+    final Widget still =
+        thumbUrl != null
+            ? MediaImage(
+              imageUrl: thumbUrl,
+              fit: BoxFit.cover,
+              alignment: alignment,
+              placeholder: (_, __) => const SkeletonBox(radius: 0),
+              errorWidget:
+                  (_, __, ___) => const ColoredBox(color: AppColors.surface1),
+            )
+            : const SkeletonBox(radius: 0);
 
     if (videoUrl == null) return still;
     return SpellVideo(
@@ -212,19 +213,20 @@ class _SpellVideoState extends State<SpellVideo> {
             opacity: showVideo ? 1.0 : 0.0,
             duration: AppDuration.float,
             curve: AppCurves.float,
-            child: showVideo
-                ? ClipRect(
-                    child: FittedBox(
-                      fit: BoxFit.cover,
-                      alignment: widget.alignment,
-                      child: SizedBox(
-                        width: controller.value.size.width,
-                        height: controller.value.size.height,
-                        child: VideoPlayer(controller),
+            child:
+                showVideo
+                    ? ClipRect(
+                      child: FittedBox(
+                        fit: BoxFit.cover,
+                        alignment: widget.alignment,
+                        child: SizedBox(
+                          width: controller.value.size.width,
+                          height: controller.value.size.height,
+                          child: VideoPlayer(controller),
+                        ),
                       ),
-                    ),
-                  )
-                : const SizedBox.shrink(),
+                    )
+                    : const SizedBox.shrink(),
           ),
         ],
       ),
@@ -327,15 +329,19 @@ class SpellHeroCard extends StatelessWidget {
   }
 }
 
-/// Row SpellCard: 132×176 (or the size the parent gives in grids),
-/// radius-thumb, name in Bricolage 15px over the card scrim.
+/// Row SpellCard: 176×240 (product owner: the kit's 132×176 read too small),
+/// or the size the parent gives in grids. Radius-thumb, name in Bricolage
+/// 17px over the card scrim.
 class SpellRowCard extends StatelessWidget {
+  static const double rowWidth = 176;
+  static const double rowHeight = 240;
+
   const SpellRowCard({
     super.key,
     required this.card,
     required this.onTap,
-    this.width = 132,
-    this.height = 176,
+    this.width = rowWidth,
+    this.height = rowHeight,
     this.onControllerReady,
     this.onControllerDisposed,
   });
@@ -371,14 +377,14 @@ class SpellRowCard extends StatelessWidget {
                 decoration: BoxDecoration(gradient: AppEffects.cardScrim),
               ),
               Positioned(
-                left: 10,
-                right: 10,
-                bottom: 10,
+                left: 12,
+                right: 12,
+                bottom: 12,
                 child: Text(
                   card.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.cardTitle,
+                  style: AppText.cardTitle.copyWith(fontSize: 17, height: 1.2),
                 ),
               ),
             ],

@@ -11,8 +11,8 @@ import '../providers/coin_provider.dart';
 
 const _packages = AppConstants.coinPackages;
 
-/// The coin shop, shown as a kit BottomSheet body. Open it with
-/// `openCoinShop(context)` from `widgets/coin_gate.dart`.
+/// The coin shop, full screen. Open it with `openCoinShop(context)` from
+/// `widgets/coin_gate.dart`.
 class CoinShopPage extends ConsumerStatefulWidget {
   const CoinShopPage({super.key});
 
@@ -60,60 +60,80 @@ class _CoinShopPageState extends ConsumerState<CoinShopPage> {
   Widget build(BuildContext context) {
     final currentCoins = ref.watch(coinBalanceProvider).valueOrNull;
 
-    return UnreelSheet(
-      title: 'Get coins',
-      scrollable: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'One-time packs. Every reel shows its cost before you tap.',
-                  style: AppText.body.copyWith(color: AppColors.text2),
+    final bottom = MediaQuery.paddingOf(context).bottom;
+
+    return Scaffold(
+      backgroundColor: AppColors.night,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const SubpageHeader(close: true),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpace.edge,
+                  AppSpace.s2,
+                  AppSpace.edge,
+                  bottom + AppSpace.s6,
                 ),
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Expanded(
+                        child: Text('Get coins', style: AppText.display),
+                      ),
+                      CoinBalance(coins: currentCoins),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.s2),
+                  Text(
+                    'One-time packs. Every reel shows its cost before you tap.',
+                    style: AppText.bodyLg.copyWith(color: AppColors.text2),
+                  ),
+                  const SizedBox(height: AppSpace.s6),
+                  for (var i = 0; i < _packages.length; i++) ...[
+                    if (i > 0) const SizedBox(height: AppSpace.s3),
+                    _PackageRow(
+                      package: _packages[i],
+                      purchasing: _purchasingIndex == i,
+                      enabled: _purchasingIndex == null,
+                      onTap: () => _purchase(_packages[i], i),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpace.s6),
+                  Text(
+                    'Payments via the App Store. No subscription.',
+                    textAlign: TextAlign.center,
+                    style: AppText.caption.copyWith(
+                      fontSize: 14,
+                      color: AppColors.text2,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.s1),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _FooterLink(
+                        label: 'Terms',
+                        onTap: () => _open(AppConstants.termsUrl),
+                      ),
+                      Text(
+                        ' · ',
+                        style: AppText.caption.copyWith(color: AppColors.text3),
+                      ),
+                      _FooterLink(
+                        label: 'Privacy',
+                        onTap: () => _open(AppConstants.privacyUrl),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpace.s3),
-              CoinBalance(coins: currentCoins),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s5),
-          for (var i = 0; i < _packages.length; i++) ...[
-            if (i > 0) const SizedBox(height: AppSpace.s2),
-            _PackageRow(
-              package: _packages[i],
-              purchasing: _purchasingIndex == i,
-              enabled: _purchasingIndex == null,
-              onTap: () => _purchase(_packages[i], i),
             ),
           ],
-          const SizedBox(height: AppSpace.s5),
-          Text(
-            'Payments via the App Store. No subscription.',
-            textAlign: TextAlign.center,
-            style: AppText.caption.copyWith(color: AppColors.text3),
-          ),
-          const SizedBox(height: AppSpace.s1),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _FooterLink(
-                label: 'Terms',
-                onTap: () => _open(AppConstants.termsUrl),
-              ),
-              Text(
-                ' · ',
-                style: AppText.caption.copyWith(color: AppColors.text3),
-              ),
-              _FooterLink(
-                label: 'Privacy',
-                onTap: () => _open(AppConstants.privacyUrl),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -139,8 +159,8 @@ class _PackageRow extends StatelessWidget {
       onTap: enabled ? onTap : null,
       semanticLabel: '${UnreelFormat.coins(package.coins)}, ${package.price}',
       child: Container(
-        constraints: const BoxConstraints(minHeight: 64),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        constraints: const BoxConstraints(minHeight: 76),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: AppColors.surface3,
           borderRadius: BorderRadius.circular(AppRadius.field),
@@ -157,59 +177,71 @@ class _PackageRow extends StatelessWidget {
               color: AppColors.apricot,
             ),
             const SizedBox(width: AppSpace.s3),
-            Flexible(
-              child: Text(
-                UnreelFormat.coins(package.coins),
-                style: AppText.label.copyWith(fontSize: 16),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    UnreelFormat.coins(package.coins),
+                    style: AppText.label.copyWith(fontSize: 18),
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                  if (package.badge != null) ...[
+                    const SizedBox(height: 4),
+                    // Hugs its label instead of stretching across the row.
+                    Container(
+                      height: AppSize.tag,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.apricotTint,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          UnreelFormat.sentence(package.badge!),
+                          style: AppText.micro.copyWith(
+                            color: AppColors.apricot,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (package.badge != null) ...[
-              const SizedBox(width: AppSpace.s2),
-              Container(
-                height: AppSize.tag,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.apricotTint,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  UnreelFormat.sentence(package.badge!),
-                  style: AppText.micro.copyWith(
-                    color: AppColors.apricot,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-            const Spacer(),
-            const SizedBox(width: AppSpace.s2),
+            const SizedBox(width: AppSpace.s3),
             Container(
               height: AppSize.chip,
-              constraints: const BoxConstraints(minWidth: 84),
+              constraints: const BoxConstraints(minWidth: 96),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: featured ? AppColors.apricot : AppColors.surface2,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
-              child: purchasing
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: featured ? AppColors.onApricot : AppColors.moon,
+              child:
+                  purchasing
+                      ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color:
+                              featured ? AppColors.onApricot : AppColors.moon,
+                        ),
+                      )
+                      : Text(
+                        package.price,
+                        style: AppText.label.copyWith(
+                          fontSize: 16,
+                          color:
+                              featured ? AppColors.onApricot : AppColors.moon,
+                        ),
                       ),
-                    )
-                  : Text(
-                      package.price,
-                      style: AppText.label.copyWith(
-                        color: featured ? AppColors.onApricot : AppColors.moon,
-                      ),
-                    ),
             ),
           ],
         ),

@@ -91,12 +91,13 @@ class _InspirationsPageState extends ConsumerState<InspirationsPage> {
         videoUrl != null ? _controllerRegistry[videoUrl] : null;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SpellPreviewPage(
-          card: card,
-          categoryId: categoryId,
-          categoryTitle: categoryTitle,
-          existingController: existingController,
-        ),
+        builder:
+            (_) => SpellPreviewPage(
+              card: card,
+              categoryId: categoryId,
+              categoryTitle: categoryTitle,
+              existingController: existingController,
+            ),
       ),
     );
   }
@@ -118,10 +119,12 @@ class _InspirationsPageState extends ConsumerState<InspirationsPage> {
               actions: [
                 CoinBalance(
                   coins: coins,
-                  onTap: () => openCoinsOrPaywall(
-                    context,
-                    isPlus: ref.read(isProProvider),
-                  ),
+                  showAdd: true,
+                  onTap:
+                      () => openCoinsOrPaywall(
+                        context,
+                        isPlus: ref.read(isProProvider),
+                      ),
                 ),
               ],
             );
@@ -181,9 +184,10 @@ class _InspirationsPageState extends ConsumerState<InspirationsPage> {
             AppSpace.s4,
           ),
           child: UnreelingCard(
-            status: jobState.isSubmitting
-                ? 'Setting the scene. About 1 min.'
-                : 'Rolling the film. About 1 min.',
+            status:
+                jobState.isSubmitting
+                    ? 'Setting the scene. About 1 min.'
+                    : 'Rolling the film. About 1 min.',
             onTap: () {
               MainTabController().openProfile();
               ProfileTabController().openDrafts();
@@ -199,11 +203,9 @@ class _InspirationsPageState extends ConsumerState<InspirationsPage> {
     return SpellHeroCarousel(
       categories: categories,
       latestCardFor: _latestHeroCardStream,
-      onCardTap: (card, category) => _handleCardTap(
-        card,
-        category.id,
-        categoryTitle: category.title,
-      ),
+      onCardTap:
+          (card, category) =>
+              _handleCardTap(card, category.id, categoryTitle: category.title),
       onControllerReady: _registerController,
       onControllerDisposed: _unregisterController,
     );
@@ -238,9 +240,10 @@ class _InspirationsPageState extends ConsumerState<InspirationsPage> {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => InspirationCategoryFullscreenPage(
-                              category: category,
-                            ),
+                            builder:
+                                (_) => InspirationCategoryFullscreenPage(
+                                  category: category,
+                                ),
                           ),
                         );
                       },
@@ -263,24 +266,25 @@ class _InspirationsPageState extends ConsumerState<InspirationsPage> {
               ),
               const SizedBox(height: AppSpace.s3),
               SizedBox(
-                height: 176,
+                height: SpellRowCard.rowHeight,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpace.edge,
                   ),
                   itemCount: cards.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(width: AppSpace.s3),
+                  separatorBuilder:
+                      (_, __) => const SizedBox(width: AppSpace.s3),
                   itemBuilder: (context, index) {
                     final card = cards[index];
                     return SpellRowCard(
                       card: card,
-                      onTap: () => _handleCardTap(
-                        card,
-                        category.id,
-                        categoryTitle: category.title,
-                      ),
+                      onTap:
+                          () => _handleCardTap(
+                            card,
+                            category.id,
+                            categoryTitle: category.title,
+                          ),
                       onControllerReady: _registerController,
                       onControllerDisposed: _unregisterController,
                     );
@@ -314,9 +318,17 @@ class _SpellsSkeleton extends StatelessWidget {
             const SizedBox(height: AppSpace.s3),
             const Row(
               children: [
-                SkeletonBox(width: 132, height: 176, radius: AppRadius.thumb),
+                SkeletonBox(
+                  width: SpellRowCard.rowWidth,
+                  height: SpellRowCard.rowHeight,
+                  radius: AppRadius.thumb,
+                ),
                 SizedBox(width: AppSpace.s3),
-                SkeletonBox(width: 132, height: 176, radius: AppRadius.thumb),
+                SkeletonBox(
+                  width: SpellRowCard.rowWidth,
+                  height: SpellRowCard.rowHeight,
+                  radius: AppRadius.thumb,
+                ),
               ],
             ),
           ],
