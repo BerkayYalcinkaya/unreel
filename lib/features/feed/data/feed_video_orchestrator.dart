@@ -17,12 +17,13 @@ class FeedVideoPolicy {
   final int maxConcurrentInitializations;
 
   const FeedVideoPolicy({
-    this.urlPreloadAhead = 3,
+    // Keep the next three reels initialized so swipes start playing at once.
+    this.urlPreloadAhead = 4,
     this.urlPreloadBehind = 1,
-    this.controllerPreloadAhead = 2,
+    this.controllerPreloadAhead = 3,
     this.controllerPreloadBehind = 1,
-    this.controllerPoolSize = 4,
-    this.maxConcurrentInitializations = 2,
+    this.controllerPoolSize = 5,
+    this.maxConcurrentInitializations = 3,
   });
 }
 
