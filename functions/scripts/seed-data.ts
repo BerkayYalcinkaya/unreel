@@ -272,3 +272,51 @@ export const DEMO_COMMENTS: [string, string, number | null][] = [
   ['seed_u2', 'can it do anime?', null],
   ['seed_u4', 'staying till the end ✨', null],
 ];
+
+// ── Spell prompts (Genso's two-step flow) ─────────────────────────────────
+// nanobananaPrompt: step 1, nano-banana-2/edit with [card image, user photo].
+// grokPrompt: step 2, Grok Imagine image-to-video on the edited still.
+// An empty nanobananaPrompt skips step 1 (the photo is animated directly).
+
+const EDIT_PERSON =
+  "Recreate the first image with the person from the second image as its main subject. Keep the second image's face, identity, skin tone, age and hairstyle exactly. Keep the first image's scene, pose, outfit, framing, lighting and camera angle. Photorealistic, natural skin, no extra people.";
+const EDIT_CARTOON =
+  "Redraw the person from the second image as the character in the first image, in exactly the same art style, colors, outfit, pose and background. Keep them clearly recognizable: face shape, hair and expression.";
+const EDIT_PET =
+  "Replace the animal in the first image with the pet from the second image. Keep the pet's breed, fur colors and markings exactly, and keep the first image's outfit, pose, room and lighting.";
+const EDIT_PRODUCT =
+  "Replace the bottle in the first image with the product from the second image. Keep the product's exact shape, label and colors, and match the first image's lighting, reflections, surface and camera angle. Premium product photography.";
+const EDIT_FRAME =
+  "Place the photo from the second image inside the photo frame of the first image, replacing the picture that is there. Keep the frame, the scene around it and the lighting unchanged; the inserted photo should look printed and naturally lit.";
+
+const EDIT_KIND: Record<string, string> = {
+  dance_dog: EDIT_PET,
+  dance_cat: EDIT_PET,
+  perfume_gold: EDIT_PRODUCT,
+  perfume_box: EDIT_PRODUCT,
+  perfume_dark: EDIT_PRODUCT,
+  cartoon_redhead: EDIT_CARTOON,
+  cartoon_guy: EDIT_CARTOON,
+  cartoon_glasses: EDIT_CARTOON,
+  cartoon_3d: EDIT_CARTOON,
+  polaroid_couple: EDIT_FRAME,
+  polaroid_bedside: EDIT_FRAME,
+  polaroid_man: EDIT_FRAME,
+  polaroid_woman: EDIT_FRAME,
+  vintage_family: EDIT_FRAME,
+  museum_portrait: EDIT_FRAME,
+  tiger_mode: '', // animate the user's photo directly (no edit step)
+};
+
+/** Step-2 prompts that differ from the card's scene text. */
+const GROK_OVERRIDE: Record<string, string> = {
+  tiger_mode:
+    "Extreme close-up of the person's face: their skin slowly turns into orange and black tiger stripes, eyes glow golden and the face morphs into a tiger, cinematic lighting, smooth transformation",
+};
+
+export function spellPrompts(video: string, scene: string): { nanobananaPrompt: string; grokPrompt: string } {
+  return {
+    nanobananaPrompt: video in EDIT_KIND ? EDIT_KIND[video] : EDIT_PERSON,
+    grokPrompt: GROK_OVERRIDE[video] ?? scene,
+  };
+}

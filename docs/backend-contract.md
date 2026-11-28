@@ -20,7 +20,8 @@ Margin = **0%** for now (margin decided later). `coins = ceil(usdPerSecond × se
 | Use | fal endpoint | Settings | Official price | Coins |
 |---|---|---|---|---|
 | Reel (`generateReel`) | one of the reel models below; `auto` = H3 Max | see "Reel models" | | **36–573** (auto 96) |
-| Spell (image to video) | `minimax/h3-max/image-to-video` | image_url, duration 5, resolution `768P`, prompt_expansion_mode `balanced` | $0.08/s → $0.40 | **96** |
+| Spell, step 1 (image) | `fal-ai/nano-banana-2/edit` | prompt = card `nanobananaPrompt`, image_urls `[card thumbnailUrl, user photo]`, aspect_ratio `auto`, resolution `1K`, num_images 1, limit_generations true, enable_web_search false | $0.08 | |
+| Spell, step 2 (video) | `xai/grok-imagine-video/image-to-video` | prompt = card `grokPrompt`, image_url = step-1 still (or the photo if no `nanobananaPrompt`), duration 6, resolution `720p`, aspect_ratio `auto` | $0.07/s → $0.42 + $0.002 image | **120** with step 1, **101** without |
 | Live clip, H3 Max | `minimax/h3-max/text-to-video` | duration 5, resolution `480P`, aspect_ratio `9:16`, prompt_expansion_mode `balanced` | $0.05/s → $0.25 | **60** per clip |
 | Live clip, FLUX 3 Max | `blackforestlabs/flux-3-max/text-to-video` | duration `"5"`, resolution `720p`, aspect_ratio `9:16`, generate_audio `true`, reasoning_level `low` | $0.17/s (regular) → $0.85 | **203** per clip |
 
@@ -129,7 +130,7 @@ Functions store files with a `firebaseStorageDownloadTokens` metadata token and 
 |---|---|---|---|
 | `generateReel` | `{ prompt, style?, model?, seconds? }` (`model`: `auto` or a reel model id from "Reel models", default `auto`; unknown → `invalid-argument`) | `{ postId }` | One generating post per user at a time (`failed-precondition` "One reel at a time."). Debits the model's fal rate × `seconds` in coins. `seconds` must be one of the model's lengths (5 or 10; Veo 4, 6 or 8; default 5, Veo 6), else `invalid-argument`. `auto` routes to H3 Max (96) for now. Post `modelId` = the fal endpoint used. |
 | `recommendReelModel` | `{ prompt, style? }` | `{ model, coins, reason, source }` | The "Auto" suggestion. Free for the user. See "Auto suggestion". |
-| `castSpell` | `{ categoryId, cardId, imageBase64 }` (JPEG data URI or raw base64, ≤ 8 MB) | `{ postId }` | Server stores the photo at `uploads/{uid}/…` and passes its download URL as `image_url`. Prompt = card prompt. Debits 96. |
+| `castSpell` | `{ categoryId, cardId, imageBase64 }` (JPEG data URI or raw base64, ≤ 8 MB) | `{ postId }` | Genso's two-step flow. Debits 120 (101 if the card has no `nanobananaPrompt`) before any fal work. Stores the photo at `uploads/{uid}/…`; runs step 1 and waits for it (≤ 90 s, polled every 5 s), saves the still to `swapped/{uid}/{postId}.png` (post `swappedImageUrl`, `thumbnailUrl`); then queues step 2 with the webhook like any post. A failed step 1 refunds and returns `internal`. Cards carry `prompt`, `nanobananaPrompt` (optional) and `grokPrompt`. |
 | `startLive` | `{ modelId, coins, prompt }` | `{ liveId }` | `totalSlots = floor(coins / coinsPerClip)` (≥ 1), charges `totalSlots × coinsPerClip`. One running live per host. Notifies followers (`liveStarted`). |
 | `sendLivePrompt` | `{ liveId, text }` | `{}` | Debits one clip, adds a `prompt` comment, pushes to `pendingPrompts`, `totalSlots += 1`, `endsAt += 5s`. |
 | `endLive` | `{ liveId }` | `{}` | Host only: sets `status: ended`, `endsAt = now`, refunds unplayed slots not yet generated. |

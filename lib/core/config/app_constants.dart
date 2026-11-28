@@ -209,7 +209,9 @@ class AppConstants {
 
   static ReelModel reelModelById(String id) =>
       reelModels.firstWhere((m) => m.id == id, orElse: () => reelModels.first);
-  static const int spellCoins = 96; // H3 Max image-to-video, 768P, 5 s
+  // Genso's flow: nano-banana-2/edit (card image + photo) then Grok Imagine
+  // image-to-video, 720p, 6 s. Server: functions/src/pricing.ts.
+  static const int spellCoins = 120;
 
   // ── Endless Live ─────────────────────────────────────────────────────────
   static const int liveClipSeconds = 5;

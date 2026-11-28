@@ -18,13 +18,14 @@ import { SCENE_TAGS, SCENES } from '../scripts/seed-data';
 import { CONTINUE_SUFFIX, capScenePrompt, falPromptFor, shownPromptFor, slotId } from '../src/live/prompts';
 import { outcomeFromOutput, parseWebhookBody } from '../src/fal';
 import { parseRecommendation, rulePick, systemPrompt, takeFromWindow } from '../src/recommend';
-import { parseReelSeconds, reelCoins } from '../src/pricing';
+import { parseReelSeconds, reelCoins, SPELL_COINS_WITH_EDIT, SPELL_EDIT_ENDPOINT, spellEditInput } from '../src/pricing';
 import { decodeImage } from '../src/callables/generation';
 
 describe('prices (contract table)', () => {
-  it('reel and spell cost 96 coins', () => {
+  it('reel costs 96 coins, spell 101', () => {
     assert.equal(REEL.coins, 96);
-    assert.equal(SPELL.coins, 96);
+    assert.equal(SPELL.coins, 101);
+    assert.equal(SPELL.endpoint, 'xai/grok-imagine-video/image-to-video');
   });
   it('live clips: H3 Max 60, FLUX 3 Max 203', () => {
     assert.equal(LIVE_MODELS['h3-max'].coins, 60);
@@ -38,7 +39,7 @@ describe('prices (contract table)', () => {
   });
   it('fal inputs match the contract', () => {
     assert.deepEqual(reelInput('p'), { prompt: 'p', duration: 5, resolution: '768P', aspect_ratio: '9:16', prompt_expansion_mode: 'balanced' });
-    assert.deepEqual(spellInput('p', 'u'), { prompt: 'p', image_url: 'u', duration: 5, resolution: '768P', prompt_expansion_mode: 'balanced' });
+    assert.deepEqual(spellInput('p', 'u'), { prompt: 'p', image_url: 'u', duration: 6, resolution: '720p', aspect_ratio: 'auto' });
     assert.deepEqual(LIVE_MODELS['h3-max'].input('p'), {
       prompt: 'p', duration: 5, resolution: '480P', aspect_ratio: '9:16', prompt_expansion_mode: 'balanced',
     });
@@ -282,5 +283,24 @@ describe('auto suggestion rate limit', () => {
   it('treats missing or broken state as a fresh window', () => {
     assert.equal(takeFromWindow(undefined, 5).allowed, true);
     assert.equal(takeFromWindow({ windowStart: undefined, count: undefined }, 5).allowed, true);
+  });
+});
+
+describe('spells (Genso two-step flow)', () => {
+  it('prices: 120 with the image step, 101 without', () => {
+    assert.equal(SPELL_COINS_WITH_EDIT, 120);
+    assert.equal(SPELL.coins, 101);
+  });
+  it('step 1 is nano-banana-2/edit with [card image, user photo]', () => {
+    assert.equal(SPELL_EDIT_ENDPOINT, 'fal-ai/nano-banana-2/edit');
+    assert.deepEqual(spellEditInput('swap', 'ref', 'me'), {
+      prompt: 'swap',
+      image_urls: ['ref', 'me'],
+      aspect_ratio: 'auto',
+      resolution: '1K',
+      num_images: 1,
+      limit_generations: true,
+      enable_web_search: false,
+    });
   });
 });

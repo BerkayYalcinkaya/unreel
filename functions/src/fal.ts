@@ -208,3 +208,56 @@ function fakeSubmit(
 
   return { requestId, statusUrl: null, responseUrl: null };
 }
+
+// ── Synchronous step (Spells image edit, same as Genso) ───────────────────
+
+/**
+ * Submits to the fal queue without a webhook and polls until it finishes
+ * (Genso's nano-banana step: every 5 s, at most 90 s). Returns fal's output.
+ * In fake-fal mode it returns `fakeOutput` without calling fal.
+ */
+export async function runFalAndWait(
+  endpoint: string,
+  input: FalInput,
+  opts: { maxWaitMs?: number; pollMs?: number; fakeOutput?: unknown } = {},
+): Promise<unknown> {
+  if (isFakeFal()) {
+    logger.info('FAKE_FAL: not calling fal (sync step)', { endpoint });
+    return opts.fakeOutput ?? {};
+  }
+  if (isEmulator()) {
+    throw new Error('fal is disabled in the emulator. Set FAKE_FAL=1 in functions/.env.local.');
+  }
+  const apiKey = FAL_API_KEY.value();
+  if (!apiKey) throw new Error('FAL_API_KEY is not set.');
+  const headers = { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' };
+
+  const submit = await fetch(`${QUEUE}/${endpoint}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(input),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!submit.ok) throw new Error(`fal submit failed (${submit.status}): ${(await submit.text()).slice(0, 300)}`);
+  const sub = (await submit.json()) as { request_id?: string; status_url?: string; response_url?: string };
+  if (!sub.status_url || !sub.response_url) throw new Error('fal submit returned no status url.');
+  logger.info('fal submitted (sync step)', { endpoint, requestId: sub.request_id });
+
+  const maxWait = opts.maxWaitMs ?? 90_000;
+  const pollMs = opts.pollMs ?? 5_000;
+  const start = Date.now();
+  while (Date.now() - start < maxWait) {
+    await new Promise((r) => setTimeout(r, pollMs));
+    const st = await fetch(sub.status_url, { headers, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+    if (!st || !st.ok) continue;
+    const status = ((await st.json()) as { status?: string }).status;
+    if (status === 'COMPLETED') {
+      const res = await fetch(sub.response_url, { headers, signal: AbortSignal.timeout(20_000) });
+      const out = (await res.json().catch(() => null)) as unknown;
+      if (!res.ok) throw new Error(`fal result failed (${res.status}): ${messageOf((out as { detail?: unknown })?.detail) ?? ''}`);
+      return out;
+    }
+    if (status === 'FAILED' || status === 'ERROR') throw new Error(`fal ${endpoint} failed.`);
+  }
+  throw new Error(`fal ${endpoint} timed out.`);
+}

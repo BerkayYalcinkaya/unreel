@@ -41,7 +41,7 @@ export const onPostDeleted = onDocumentDeleted(
     if (!post || post.get('isSeed') === true) return;
     const uid = post.get('uid');
     if (typeof uid !== 'string' || !uid) return;
-    const prefixes = [`videos/${uid}/${postId}.`, `thumbs/${uid}/${postId}.`, `uploads/${uid}/${postId}.`];
+    const prefixes = [`videos/${uid}/${postId}.`, `thumbs/${uid}/${postId}.`, `uploads/${uid}/${postId}.`, `swapped/${uid}/${postId}.`];
     await Promise.all(
       prefixes.map((prefix) =>
         bucket()

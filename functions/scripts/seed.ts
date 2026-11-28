@@ -26,6 +26,7 @@ import {
   DEMO_COMMENTS,
   DEMO_LIVE_HOST,
   DEMO_LIVE_HOURS,
+  spellPrompts,
   DEMO_LIVE_ID,
   DEMO_LOOP,
   DEMO_VIEWER_COUNT,
@@ -143,6 +144,7 @@ async function seed() {
       writer.set(cat.collection('cards').doc(`${id}_${i}`), {
         title: cardTitle,
         prompt: SCENES[video],
+        ...spellPrompts(video, SCENES[video]),
         thumbnailUrl: media[video].thumb,
         videoUrl: media[video].video,
         order: i,

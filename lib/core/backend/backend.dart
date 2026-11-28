@@ -61,12 +61,13 @@ class Backend {
   static Future<Map<String, dynamic>> call(
     String name, [
     Map<String, dynamic>? data,
+    Duration timeout = const Duration(seconds: 60),
   ]) async {
     try {
       final result = await functions
           .httpsCallable(
             name,
-            options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+            options: HttpsCallableOptions(timeout: timeout),
           )
           .call<dynamic>(data ?? const <String, dynamic>{});
       final value = result.data;

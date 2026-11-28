@@ -45,7 +45,47 @@ function product(
 }
 
 export const REEL = product('minimax/h3-max/text-to-video', 0.08, true);
-export const SPELL = product('minimax/h3-max/image-to-video', 0.08, true);
+/**
+ * Spells: Genso's two-step flow, 1:1.
+ *  1. fal-ai/nano-banana-2/edit: the card's reference image + the user's photo
+ *     and the card's nanobananaPrompt make a new still (1K, $0.08).
+ *  2. xai/grok-imagine-video/image-to-video animates it with the card's
+ *     grokPrompt (6 s, 720p, aspect auto: $0.07/s + $0.002 image input).
+ * A card without a nanobananaPrompt skips step 1 (the photo is animated
+ * directly), as in Genso. With edit: $0.502 → 120 coins; without: 101.
+ */
+const SPELL_SECONDS = 6;
+const SPELL_IMAGE_USD = 0.002;
+export const SPELL_EDIT_ENDPOINT = 'fal-ai/nano-banana-2/edit';
+const SPELL_EDIT_USD = 0.08;
+
+function usdToCoins(usd: number): number {
+  return Math.ceil(Number(((usd * (1 + MARGIN)) / COIN_NET_VALUE_USD).toFixed(6)));
+}
+
+export const SPELL: FalProduct = {
+  endpoint: 'xai/grok-imagine-video/image-to-video',
+  usdPerSecond: 0.07,
+  seconds: SPELL_SECONDS,
+  coins: usdToCoins(0.07 * SPELL_SECONDS + SPELL_IMAGE_USD),
+  expandsPrompt: false,
+};
+
+/** Coins for a spell: 120 with the image-edit step, 101 without. */
+export const SPELL_COINS_WITH_EDIT = usdToCoins(SPELL_EDIT_USD + 0.07 * SPELL_SECONDS + SPELL_IMAGE_USD);
+
+/** Step 1 input (Genso's buildInspirationEditInput). */
+export function spellEditInput(prompt: string, referenceUrl: string, userUrl: string): FalInput {
+  return {
+    prompt,
+    image_urls: [referenceUrl, userUrl],
+    aspect_ratio: 'auto',
+    resolution: '1K',
+    num_images: 1,
+    limit_generations: true,
+    enable_web_search: false,
+  };
+}
 
 export function reelInput(prompt: string, seconds: number = CLIP_SECONDS): FalInput {
   return {
@@ -251,13 +291,13 @@ export function routeReelModel(choice: ReelModelChoice, _prompt: string): ReelMo
 }
 
 export function spellInput(prompt: string, imageUrl: string): FalInput {
-  // image-to-video has no aspect_ratio: the photo decides the frame.
+  // Same settings as Genso: the photo decides the frame (aspect_ratio auto).
   return {
     prompt,
     image_url: imageUrl,
-    duration: CLIP_SECONDS,
-    resolution: '768P',
-    prompt_expansion_mode: 'balanced',
+    duration: SPELL_SECONDS,
+    resolution: '720p',
+    aspect_ratio: 'auto',
   };
 }
 

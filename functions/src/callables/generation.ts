@@ -3,7 +3,20 @@ import { logger } from 'firebase-functions';
 import { db, saveWithToken } from '../admin';
 import { FAL_API_KEY, FAL_WEBHOOK_SECRET, LIMITS, REGION } from '../config';
 import { createGeneratingPost, failPost, postsCol, submitPostJob } from '../posts';
-import { parseReelModel, parseReelSeconds, REEL_MODELS, reelCoins, routeReelModel, SPELL, spellInput, styleModifier } from '../pricing';
+import {
+  parseReelModel,
+  parseReelSeconds,
+  REEL_MODELS,
+  reelCoins,
+  routeReelModel,
+  SPELL,
+  SPELL_COINS_WITH_EDIT,
+  SPELL_EDIT_ENDPOINT,
+  spellEditInput,
+  spellInput,
+  styleModifier,
+} from '../pricing';
+import { runFalAndWait } from '../fal';
 import { recommendReelModel as suggestReelModel, rulePick, takeRecommendSlot } from '../recommend';
 import { dataOf, docId, errorMessage, hashtagsOf, requireUid, text } from '../util';
 
@@ -95,8 +108,16 @@ export function decodeImage(value: unknown): Image {
   throw new HttpsError('invalid-argument', 'Photo must be a JPEG, PNG or WebP.');
 }
 
-/** castSpell { categoryId, cardId, imageBase64 } → { postId }. Image to video, 96 coins. */
-export const castSpell = onCall({ ...callableOpts, memory: '512MiB' as const, timeoutSeconds: 120 }, async (request) => {
+/**
+ * castSpell { categoryId, cardId, imageBase64 } → { postId }. Genso's flow:
+ * 1. nano-banana-2/edit puts the user into the card's reference image
+ *    (card.nanobananaPrompt; skipped if empty), waited for here (≤ 90 s);
+ * 2. Grok Imagine image-to-video animates that still (card.grokPrompt),
+ *    finished by the fal webhook like every post.
+ * Coins (120 with the edit, 101 without) are taken before any fal work and
+ * refunded if a step fails.
+ */
+export const castSpell = onCall({ ...callableOpts, memory: '512MiB' as const, timeoutSeconds: 180 }, async (request) => {
   const uid = requireUid(request);
   const data = dataOf(request);
   const categoryId = docId(data.categoryId, 'categoryId');
@@ -108,15 +129,18 @@ export const castSpell = onCall({ ...callableOpts, memory: '512MiB' as const, ti
   if (!category.exists || category.get('isActive') === false || !card.exists || card.get('isActive') === false) {
     throw new HttpsError('failed-precondition', 'This spell is no longer available.');
   }
-  const prompt = String(card.get('prompt') ?? '').trim();
-  if (!prompt) throw new HttpsError('failed-precondition', 'This spell is no longer available.');
+  const grokPrompt = String(card.get('grokPrompt') ?? card.get('prompt') ?? '').trim();
+  if (!grokPrompt) throw new HttpsError('failed-precondition', 'This spell is no longer available.');
+  const referenceUrl = card.get('thumbnailUrl');
+  const editPrompt = String(card.get('nanobananaPrompt') ?? '').trim();
+  const withEdit = !!editPrompt && typeof referenceUrl === 'string' && !!referenceUrl;
 
   const postRef = postsCol().doc();
   await createGeneratingPost(
     uid,
     postRef,
-    { kind: 'spell', prompt, modelId: SPELL.endpoint, hashtags: [], spellId: cardId, categoryId },
-    SPELL.coins,
+    { kind: 'spell', prompt: grokPrompt, modelId: SPELL.endpoint, hashtags: [], spellId: cardId, categoryId },
+    withEdit ? SPELL_COINS_WITH_EDIT : SPELL.coins,
     'spell',
   );
 
@@ -133,7 +157,38 @@ export const castSpell = onCall({ ...callableOpts, memory: '512MiB' as const, ti
     throw new HttpsError('internal', 'Could not upload the photo. Your coins were refunded.');
   }
 
+  // Step 1: put the user into the card's scene.
+  let stillUrl = imageUrl;
+  if (withEdit) {
+    try {
+      const out = (await runFalAndWait(SPELL_EDIT_ENDPOINT, spellEditInput(editPrompt, referenceUrl as string, imageUrl), {
+        fakeOutput: { images: [{ url: imageUrl }] },
+      })) as { images?: Array<{ url?: string }> };
+      const editedUrl = out.images?.[0]?.url;
+      if (!editedUrl) throw new Error('The image step returned no image.');
+      if (editedUrl === imageUrl) {
+        stillUrl = imageUrl; // fake fal in the emulator
+      } else {
+        const res = await fetch(editedUrl, { signal: AbortSignal.timeout(30_000) });
+        if (!res.ok) throw new Error(`Could not download the edited image (${res.status}).`);
+        const bytes = Buffer.from(await res.arrayBuffer());
+        const type = res.headers.get('content-type') ?? 'image/png';
+        stillUrl = await saveWithToken(`swapped/${uid}/${postRef.id}.${type.includes('jpeg') ? 'jpg' : 'png'}`, bytes, type, {
+          uid,
+          postId: postRef.id,
+        });
+      }
+      await postRef.update({ swappedImageUrl: stillUrl, thumbnailUrl: stillUrl });
+    } catch (err) {
+      logger.error('spell image step failed', { postId: postRef.id, error: errorMessage(err) });
+      await failPost(postRef.id, 'The image step failed.');
+      throw new HttpsError('internal', "That spell didn't take. Your coins were refunded.");
+    }
+  }
+
+  // Step 2: animate it (finished by the fal webhook).
   const cardVideo = card.get('videoUrl');
-  await submitPostJob(postRef, SPELL.endpoint, spellInput(prompt, imageUrl), typeof cardVideo === 'string' ? cardVideo : null);
+  await submitPostJob(postRef, SPELL.endpoint, spellInput(grokPrompt, stillUrl), typeof cardVideo === 'string' ? cardVideo : null);
   return { postId: postRef.id };
 });
+

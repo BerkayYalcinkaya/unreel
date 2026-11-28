@@ -50,11 +50,12 @@ class VideoGenerationService {
     required String imageBase64,
     String visibility = 'public',
   }) async {
-    final data = await Backend.call('castSpell', {
-      'categoryId': categoryId,
-      'cardId': card.id,
-      'imageBase64': imageBase64,
-    });
+    // The server runs the image step first (up to ~90 s), then queues the video.
+    final data = await Backend.call(
+      'castSpell',
+      {'categoryId': categoryId, 'cardId': card.id, 'imageBase64': imageBase64},
+      const Duration(seconds: 180),
+    );
     return _postId(data);
   }
 

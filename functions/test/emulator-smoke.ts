@@ -123,8 +123,10 @@ async function main() {
   });
   assert.equal(sp.get('kind'), 'spell');
   assert.ok(String(sp.get('sourceImageUrl')).includes('uploads%2F'));
-  assert.equal(await coins(me.uid), 2000 - 96 * 2);
-  log('spell ready (photo stored under uploads/, 96 coins)');
+  // trending_0 has a nanobananaPrompt: edit step (fake) + Grok video, 120 coins.
+  assert.equal(sp.get('modelId'), 'xai/grok-imagine-video/image-to-video');
+  assert.equal(await coins(me.uid), 2000 - 96 - 120);
+  log('spell ready (two-step Genso flow, photo under uploads/, 120 coins)');
 
   // FLUX reel: 203 coins, no expanded_prompt (user prompt stays the shown prompt).
   await assert.rejects(call('generateReel', me.idToken, { prompt: 'x', model: 'sora' }), /invalid-argument|INVALID_ARGUMENT/);
