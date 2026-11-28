@@ -10,7 +10,7 @@ The Flutter app and Cloud Functions both follow this file. Change it first, then
 - Every generation goes through a callable that debits coins **in a Firestore transaction** together with a ledger entry, then submits to fal with a webhook. On failure, coins are refunded with a second ledger entry.
 - fal is called via the queue REST API (`POST https://queue.fal.run/{endpoint}?fal_webhook={url}` with `Authorization: Key ${FAL_API_KEY}`), same as Genso.
 - Secrets (set by the project owner, values never in code or chat): `FAL_API_KEY`, `FAL_WEBHOOK_SECRET`.
-- Param `ALLOW_MOCK_PURCHASES` (boolean, default `true`): enables the mock purchase callables until the store (RevenueCat) is integrated. Outside the emulator they also require a `testers/{uid}` doc (Admin SDK / console only; rules deny all client access), otherwise `permission-denied`. `npm run dev-account` creates a tester.
+- Param `ALLOW_MOCK_PURCHASES` (boolean, default `true`): enables the mock purchase callables until the store (RevenueCat) is integrated. Any signed-in account may use them, capped at 20 per user per hour (`rateLimits/{uid}`: `mockWindowStart`, `mockCount`), else `resource-exhausted`.
 
 ## Prices (server is the source of truth; the app mirrors them for display)
 
@@ -135,9 +135,9 @@ Functions store files with a `firebaseStorageDownloadTokens` metadata token and 
 | `sendLivePrompt` | `{ liveId, text }` | `{}` | Debits one clip, adds a `prompt` comment, pushes to `pendingPrompts`, `totalSlots += 1`, `endsAt += 5s`. |
 | `endLive` | `{ liveId }` | `{}` | Host only: sets `status: ended`, `endsAt = now`, refunds unplayed slots not yet generated. |
 | `deleteMyAccount` | `{}` | `{}` | Deletes the user's posts, follows, wallet, username, profile, then the auth user. |
-| `mockPurchaseCoins` | `{ coins }` (1000/2000/5000/10000) | `{ coins }` | Only when `ALLOW_MOCK_PURCHASES` and the caller is a tester. |
-| `mockPurchaseUnreelPlus` | `{}` | `{ unreelPlusUntil }` | Only when `ALLOW_MOCK_PURCHASES` and the caller is a tester. |
-| `mockCancelUnreelPlus` | `{}` | `{}` | Only when `ALLOW_MOCK_PURCHASES` and the caller is a tester. |
+| `mockPurchaseCoins` | `{ coins }` (1000/2000/5000/10000) | `{ coins }` | Only when `ALLOW_MOCK_PURCHASES`; 20 per user per hour. |
+| `mockPurchaseUnreelPlus` | `{}` | `{ unreelPlusUntil }` | Only when `ALLOW_MOCK_PURCHASES`; 20 per user per hour. |
+| `mockCancelUnreelPlus` | `{}` | `{}` | Only when `ALLOW_MOCK_PURCHASES`; 20 per user per hour. |
 
 Errors use `HttpsError` codes: `unauthenticated`, `invalid-argument`, `failed-precondition` (not enough coins → message "Short on coins: N to go."), `resource-exhausted`, `internal`.
 

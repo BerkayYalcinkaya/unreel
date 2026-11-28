@@ -1,25 +1,37 @@
 import { HttpsError, onCall } from 'firebase-functions/https';
 import { db, FieldValue, Timestamp } from '../admin';
-import { ALLOW_MOCK_PURCHASES, isEmulator, MOCK_COIN_PACKS, REGION, UNREEL_PLUS_COINS, UNREEL_PLUS_DAYS } from '../config';
+import { ALLOW_MOCK_PURCHASES, MOCK_COIN_PACKS, REGION, UNREEL_PLUS_COINS, UNREEL_PLUS_DAYS } from '../config';
+import { takeFromWindow } from '../recommend';
 import { dataOf, requireUid } from '../util';
 import { coinsOf, credit, walletRef } from '../wallet';
 
 const opts = { region: REGION, memory: '256MiB' as const, timeoutSeconds: 30 };
 
+/** Test purchases per user per hour (any signed-in account). */
+export const MOCK_PURCHASES_PER_HOUR = 20;
+
 /**
- * Mock purchases mint free coins that buy real fal generations, so outside
- * the emulator they only work for accounts listed in `testers/{uid}`. That
- * collection is written only from the Admin SDK or the console (rules deny
- * every client read and write).
+ * Mock purchases (until the store is wired) work for every signed-in
+ * account so testers and judges can top up. A per-user cap of 20 per hour
+ * (rateLimits/{uid}) keeps a script from minting coins without limit.
  */
 async function requireMockPurchases(uid: string): Promise<void> {
   if (!ALLOW_MOCK_PURCHASES.value()) {
     throw new HttpsError('failed-precondition', 'Mock purchases are disabled.', { reason: 'mock-disabled' });
   }
-  if (isEmulator()) return;
-  const tester = await db().collection('testers').doc(uid).get();
-  if (!tester.exists) {
-    throw new HttpsError('permission-denied', 'Test purchases are only for test accounts.', { reason: 'not-a-tester' });
+  const ref = db().collection('rateLimits').doc(uid);
+  const allowed = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const { allowed: ok, next } = takeFromWindow(
+      { windowStart: snap.get('mockWindowStart'), count: snap.get('mockCount') },
+      Date.now(),
+      MOCK_PURCHASES_PER_HOUR,
+    );
+    if (ok) tx.set(ref, { mockWindowStart: next.windowStart, mockCount: next.count }, { merge: true });
+    return ok;
+  });
+  if (!allowed) {
+    throw new HttpsError('resource-exhausted', 'That is a lot of test coins. Try again in a bit.', { reason: 'mock-limit' });
   }
 }
 

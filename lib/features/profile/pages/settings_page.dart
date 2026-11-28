@@ -171,11 +171,23 @@ class SettingsPage extends ConsumerWidget {
                         title: '+1,000 coins',
                         subtitle: 'Add test coins to this account',
                         onTap: () async {
-                          await PurchasesService.purchaseCoins(1000);
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('+1,000 coins added')),
-                          );
+                          try {
+                            await PurchasesService.purchaseCoins(1000);
+                            if (!context.mounted) return;
+                            showToast(
+                              context,
+                              '+1,000 coins added',
+                              tone: ToastTone.success,
+                            );
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            showToast(
+                              context,
+                              "Coins weren't added",
+                              detail: e.toString(),
+                              tone: ToastTone.error,
+                            );
+                          }
                         },
                       ),
                       _SettingsRow(

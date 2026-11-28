@@ -5,10 +5,9 @@
  *
  * - demo@unreel.test / unreel-demo (public on purpose: the README lists it so
  *   the team and judges can sign in on the normal sign-in screen).
- * - Not a tester: it cannot use the mock purchase callables, so nobody can
- *   mint coins with it.
- * - Every run resets its wallet to exactly DEMO_COINS. That balance is the
- *   most fal credit anyone can spend through it (~$0.0042 per coin).
+ * - Like every account it can add test coins (Settings > Test, capped at 20
+ *   per hour by the mock purchase callables).
+ * - Every run resets its wallet to exactly DEMO_COINS.
  */
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -73,8 +72,6 @@ async function main(): Promise<void> {
     { merge: true },
   );
   batch.set(db.collection('usernames').doc(USERNAME), { uid, createdAt: FieldValue.serverTimestamp() });
-  // Never a tester: no free coins through the mock purchase callables.
-  batch.delete(db.collection('testers').doc(uid));
   batch.set(
     db.collection('wallets').doc(uid),
     { coins: DEMO_COINS, unreelPlusUntil: null, updatedAt: FieldValue.serverTimestamp() },
