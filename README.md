@@ -26,7 +26,7 @@ The app connects to the live backend. Sign in with the demo account:
 ## Keys
 
 - **fal API key: not in the repo.** It lives only in Firebase Secret Manager and is used by Cloud Functions; the app never sees it.
-- **The one key-looking value** is the Firebase iOS `apiKey` in `lib/firebase_options.dart`. It is not a secret: Firebase designs it as a public client ID that ships inside every app build, so the app can find its Firebase project. It grants no admin or billing access, is restricted to this app's bundle ID, and everything behind it is protected by Firestore rules and server checks (new accounts start with 0 coins and can't buy test coins). See [Firebase: API keys](https://firebase.google.com/docs/projects/api-keys).
+- **The one key-looking value** is the Firebase iOS `apiKey` in `lib/firebase_options.dart`. It is not a secret: Firebase designs it as a public client ID that ships inside every app build, so the app can find its Firebase project. It grants no admin or billing access, is restricted to this app's bundle ID, and everything behind it is protected by Firestore rules and server checks.
 
 ## How it works
 
